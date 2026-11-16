@@ -16,7 +16,11 @@ def classify_log(text,stage,exit_code):
     norm=re.findall(r'NormRD\s*=\s*('+FLOAT+r')\s+Criterion\s*=\s*('+FLOAT+r')',text)
     du=re.findall(r'dUele\s*=\s*('+FLOAT+r')',text)
     final=re.findall(r'CPU_NSOC_SYM_FINAL[^\n]*\bconverged=(\d)',text)
-    converged=bool(norm and du and abs(_number(norm[-1][0]))<=_number(norm[-1][1]) and abs(_number(du[-1]))<=_number(norm[-1][1]))
+    # Fixed-geometry native DFT stops on the internal NormRD[0], but prints
+    # sqrt(abs(NormRD[0])). Match its actual raw predicate and require its
+    # convergence marker; a normal exit at the iteration cap is insufficient.
+    raw_stop=bool(re.search(r'The SCF was achieved at MD=\s*1\b',text))
+    converged=bool(raw_stop and norm and du and _number(norm[-1][0])**2<10*_number(norm[-1][1]) and abs(_number(du[-1]))<_number(norm[-1][1]))
     representation='RAW';projected_norm=None
     finals=re.findall(r'CPU_NSOC_SYM_FINAL[^\n]*',text)
     if finals:

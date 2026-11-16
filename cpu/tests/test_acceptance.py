@@ -50,6 +50,15 @@ class NativeFormats(unittest.TestCase):
   text=(TOOLS/'acceptance.py').read_text()
   self.assertNotIn('results/openmx_',text);self.assertEqual(a.READER.parent,TOOLS)
 class Gates(unittest.TestCase):
+ def test_raw_native_stop_uses_squared_printed_density_norm(self):
+  text='The SCF was achieved at MD=   1\nThe calculation was normally finished.\n<DFT> NormRD = 1.6087889e-5 Criterion = 1e-6\n<DFT> Uele = -2 dUele = 6.59196e-7\n'
+  r=a.classify_log(text,'nsoc',0);self.assertTrue(r['passed']);self.assertEqual(r['final_NormRD'],1.6087889e-5)
+ def test_raw_small_numbers_without_native_stop_marker_are_unverified(self):
+  text='The calculation was normally finished.\n<DFT> NormRD = 1e-8 Criterion = 1e-6\n<DFT> Uele = -2 dUele = 1e-8\n'
+  self.assertFalse(a.classify_log(text,'nsoc',0)['passed'])
+ def test_raw_stop_marker_cannot_hide_large_residual(self):
+  text='The SCF was achieved at MD=   1\nThe calculation was normally finished.\n<DFT> NormRD = .1 Criterion = 1e-6\n<DFT> Uele = -2 dUele = 1e-8\n'
+  self.assertFalse(a.classify_log(text,'nsoc',0)['passed'])
  def test_cap_normal_finish_is_not_converged(self):
   self.assertFalse(a.classify_log('The calculation was normally finished.\n<DFT> NormRD = 1e-3 Criterion = 1e-7\n<DFT> Uele = -2 dUele = 1e-3','nsoc',0)['passed'])
  def test_projected_convergence_reports_both_residuals(self):
