@@ -10,7 +10,7 @@ import hashlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GROUPS = ('D3', 'C3', 'D2', 'C2', 'D4', 'C4', 'D6', 'C6', 'Ci', 'Cs')
+GROUPS = ('D3', 'C3', 'C3h', 'D2', 'C2', 'D4', 'C4', 'D6', 'C6', 'Ci', 'Cs')
 
 
 def module(name, path):

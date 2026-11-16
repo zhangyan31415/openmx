@@ -830,7 +830,7 @@ def main(argv=None):
     p.add_argument('config',type=Path); p.add_argument('--output',required=True,type=Path)
     p=sub.add_parser('_controller',help=argparse.SUPPRESS); p.add_argument('plan',type=Path)
     p=sub.add_parser('prepare'); p.add_argument('--nsoc-input',required=True,type=Path); p.add_argument('--soc-input',required=True,type=Path)
-    p.add_argument('--output',required=True,type=Path); p.add_argument('--group','--point-group',dest='group',default='auto',choices=['auto','C2','D2','C3','D3','C4','D4','C6','D6','Ci','Cs'])
+    p.add_argument('--output',required=True,type=Path); p.add_argument('--group','--point-group',dest='group',default='auto',choices=['auto','C2','D2','C3','C3h','D3','C4','D4','C6','D6','Ci','Cs'])
     p.add_argument('--symprec-ladder',type=float,nargs='+'); p.add_argument('--geometry-tol',type=float,default=5e-5)
     p.add_argument('--project-nsoc',action='store_true',help='explicit NSOC real-space H/S projection; DM/EDM are checked, not projected by this hook'); p.add_argument('--environment-prefix',default=sys.prefix)
     args=parser.parse_args(argv)

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Sparse Gamma nonmagnetic SOC basis from validated crystallographic operations.
 
-Select proper cyclic Cn/dihedral Dn (n=2,3,4,6), or explicit Ci/Cs subgroups.
+Select proper cyclic Cn/dihedral Dn (n=2,3,4,6), C3h, or Ci/Cs subgroups.
+C3h uses a commuting rotation/mirror product with an order-six axial lift.
 Dn fixes the real structure C2_perp*T within each rotation phase sector.
 All dense algebra is confined to one atom orbit and one angular/radial shell;
 there is never a dense full-system basis. Other point groups may use these
@@ -316,7 +317,52 @@ def _build_c2_d2(input_path,symmetry_json,output,provenance=None,group='auto'):
     if provenance:Path(provenance).write_text(json.dumps(info,indent=2)+'\n')
     return info
 
+def _c3h_subgroup(checked):
+    """A C3 rotation and its commuting perpendicular mirror generate C3h.
+
+    Order powers of C3*mirror so the first generator has spatial order six.
+    Its axial spin lift has sixth power -I, matching local_cyclic_basis(6).
+    A vertical mirror instead inverts C3 and must never enter this route.
+    """
+    ops=checked['operations'];_,identity,multiply,_,_=nsoc._group_tables(ops)
+    for i,op in enumerate(ops):
+        r=np.asarray(op['R_cart_orthogonal'])
+        if abs(np.linalg.det(r)-1)>1e-9 or abs(np.trace(r))>1e-9:
+            continue
+        if i==identity or multiply(multiply(i,i),i)!=identity:
+            continue
+        for j,mirror in enumerate(ops):
+            h=np.asarray(mirror['R_cart_orthogonal'])
+            if abs(np.linalg.det(h)+1)>1e-9 or abs(np.trace(h)-1)>1e-9:
+                continue
+            if multiply(j,j)!=identity or multiply(i,j)!=multiply(j,i):
+                continue
+            # Fix the rotation plane and reverse its axis (polar vectors).
+            axis=np.array([r[2,1]-r[1,2],r[0,2]-r[2,0],r[1,0]-r[0,1]])
+            axis/=np.linalg.norm(axis)
+            if error(h@axis+axis)>1e-9:
+                continue
+            generator=multiply(i,j);powers=[identity]
+            for _ in range(5):powers.append(multiply(generator,powers[-1]))
+            if len(set(powers))!=6 or multiply(generator,powers[-1])!=identity:
+                continue
+            selected=[ops[k]for k in powers];nsoc._group_tables(selected)
+            return 'C3h',selected,6,None
+    raise ValueError('no commuting C3/perpendicular-mirror subgroup matching C3h')
+
+
 def _cyclic_subgroup(checked,requested):
+    if requested=='C3h':return _c3h_subgroup(checked)
+    proper=_proper_cyclic_subgroup(checked,requested)
+    if requested=='auto':
+        try:joint=_c3h_subgroup(checked)
+        except ValueError:pass
+        else:
+            if len(joint[1])>len(proper[1]):return joint
+    return proper
+
+
+def _proper_cyclic_subgroup(checked,requested):
     ops=checked['operations'];_,identity,multiply,_,_=nsoc._group_tables(ops)
     candidates=[]
     for i,op in enumerate(ops):
@@ -363,7 +409,7 @@ def _improper_subgroup(checked,requested):
 def build(input_path,symmetry_json,output,provenance=None,group='auto'):
     if group in ('C2','D2'):
         return _build_c2_d2(input_path,symmetry_json,output,provenance,group)
-    if group not in ('auto','C3','D3','C4','D4','C6','D6','Ci','Cs'):raise ValueError('unsupported requested subgroup')
+    if group not in ('auto','C3','C3h','D3','C4','D4','C6','D6','Ci','Cs'):raise ValueError('unsupported requested subgroup')
     input_path=Path(input_path);symmetry_json=Path(symmetry_json);output=Path(output)
     structure=detector.parse_openmx(input_path)
     if structure['spin_mode']=='collinear':raise ValueError('collinear magnetism is outside this nonmagnetic contract')
@@ -375,13 +421,14 @@ def build(input_path,symmetry_json,output,provenance=None,group='auto'):
             if group!='auto':raise
             kind,ops,order,perp=_improper_subgroup(checked,'auto')
     improper=kind in ('Ci','Cs')
+    axial=improper or kind=='C3h'
     # Preserve the existing C2/D2 payload construction, including ordering,
     # for old commands and for auto selection on existing HgI2 metadata.
     if order==2 and not improper:return _build_c2_d2(input_path,symmetry_json,output,provenance,kind)
     shells,offsets,n=nsoc._atom_offsets(structure);perms=[np.asarray(o['atom_permutation']) for o in ops]
     provider=detector._load_orbital_rotation_provider()
     if provider is None:raise RuntimeError('OpenMX AO rotation provider unavailable')
-    spins=[spin_rotation(np.linalg.det(o['R_cart_orthogonal'])*np.asarray(o['R_cart_orthogonal'])) if improper else spin_rotation(o['R_cart_orthogonal']) for o in ops]
+    spins=[spin_rotation(np.linalg.det(o['R_cart_orthogonal'])*np.asarray(o['R_cart_orthogonal'])) if axial else spin_rotation(o['R_cart_orthogonal']) for o in ops]
     rotations={}
     for species,ls in shells.items():
         for l,nr in ls:
@@ -425,20 +472,22 @@ def build(input_path,symmetry_json,output,provenance=None,group='auto'):
         lo,hi=ptr[j:j+2];idx=np.argsort(rows[lo:hi]);rows[lo:hi]=rows[lo:hi][idx];vals[lo:hi]=vals[lo:hi][idx]
     output.parent.mkdir(parents=True,exist_ok=True);species_order=list(structure['species_basis'])
     with output.open('wb') as f:
-        f.write(struct.pack('<6iq',MAGIC,2 if improper else 1,structure['natoms'],n,len(sizes),len(ops),len(vals)))
+        f.write(struct.pack('<6iq',MAGIC,2 if axial else 1,structure['natoms'],n,len(sizes),len(ops),len(vals)))
         for value in (sizes,dtype,partners):f.write(np.asarray(value,dtype='<i4').tobytes())
         f.write(np.asarray(structure['cell'],dtype='<f8').tobytes());f.write(np.asarray(np.diff(offsets),dtype='<i4').tobytes())
         f.write(np.asarray([species_order.index(s) for s in structure['species']],dtype='<i4').tobytes())
         for op in ops:
             f.write(np.asarray(op['R_cart_orthogonal'],dtype='<f8').tobytes());f.write(np.asarray(op['t'],dtype='<f8').tobytes());f.write(np.asarray(op['atom_permutation'],dtype='<i4').tobytes())
         f.write(ptr.tobytes());f.write(rows.tobytes());f.write(vals.tobytes())
-    info={'schema':'openmx-generic-soc-basis-v2' if improper else 'openmx-generic-soc-basis-v1','binary_version':2 if improper else 1,'binary_magic':MAGIC,'input':str(input_path.resolve()),'input_sha256':hashlib.sha256(input_path.read_bytes()).hexdigest(),
+    info={'schema':'openmx-generic-soc-basis-v2' if axial else 'openmx-generic-soc-basis-v1','binary_version':2 if axial else 1,'binary_magic':MAGIC,'input':str(input_path.resolve()),'input_sha256':hashlib.sha256(input_path.read_bytes()).hexdigest(),
           'symmetry_metadata':str(symmetry_json.resolve()),'symmetry_metadata_sha256':hashlib.sha256(symmetry_json.read_bytes()).hexdigest(),
           'basis':str(output.resolve()),'basis_sha256':hashlib.sha256(output.read_bytes()).hexdigest(),'natoms':structure['natoms'],'N_scalar':n,'N_spinor':2*n,
           'selected_subgroup':kind,'cyclic_order':None if improper else order,'source_point_group':checked['point_group'],'full_point_group_reduction':len(ops)==len(checked['operations']),
           'sector_sizes':sizes,'dtype':dtype,'partner':partners,'sector_phases':[[float(z.real),float(z.imag)] for z in phases],
           'nnz':len(vals),'operations':ops,'species_order':species_order,'primary_operation':1,'perpendicular_operation':perp,
-          'spin_order':'all up scalar AOs, then all down','spin_rotation_convention':'axial SU2(det(R)*R), AO uses physical polar R' if improper else 'proper SU2(R), AO uses physical R','time_reversal':'J K, J=i sigma_y; conjugate distinct phase partner=J U_source*; self-conjugate phase solved in full',
+          'primary_operation_kind':'C3_horizontal_mirror_product' if kind=='C3h' else 'inversion_or_mirror' if improper else 'proper_rotation',
+          'horizontal_mirror_operation':3 if kind=='C3h' else None,
+          'spin_order':'all up scalar AOs, then all down','spin_rotation_convention':'axial SU2(det(R)*R), AO uses physical polar R' if axial else 'proper SU2(R), AO uses physical R','time_reversal':'J K, J=i sigma_y; conjugate distinct phase partner=J U_source*; self-conjugate phase solved in full',
           'real_structure':None if perp is None else 'C2_perpendicular*T fixes every sector basis; self-conjugate sectors are NOT halved',
           'validation':{'geometry_revalidated':True,'scalar_ao_representation_revalidated':True,'max_geometry_residual_Ang':checked['max_geometry_residual_Ang'],'symprec_Ang':checked['symprec_Ang'],
                         'spinor_lift_power':1 if kind=='Ci' else -1,'time_reversal_squared':-1,'real_structure_squared':None if perp is None else 1,
@@ -487,7 +536,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--input',type=Path,required=True);p.add_argument('--symmetry-json',type=Path,
                    help='validated metadata; if omitted, detect automatically beside output')
-    p.add_argument('--output',type=Path,required=True);p.add_argument('--provenance',type=Path);p.add_argument('--group',choices=['auto','C2','D2','C3','D3','C4','D4','C6','D6','Ci','Cs'],default='auto')
+    p.add_argument('--output',type=Path,required=True);p.add_argument('--provenance',type=Path);p.add_argument('--group',choices=['auto','C2','D2','C3','C3h','D3','C4','D4','C6','D6','Ci','Cs'],default='auto')
     p.add_argument('--symprec-ladder',type=float,nargs='+',default=DEFAULT_SYMPREC_LADDER,
                    help='strictly increasing geometry tolerance scan in Angstrom')
     p.add_argument('--geometry',choices=['strict'],default='strict',
