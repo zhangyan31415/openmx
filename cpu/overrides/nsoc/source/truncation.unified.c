@@ -27,6 +27,8 @@ extern void CpuNSocSymHistoryDestroy(void);
 #include "cpu_grid_shared.h"
 #include "cpu_overlap_index.h"
 #include "cpu_c3.h"
+#include "cpu_gsoc.h"
+#include "gsoc_density_provider.h"
 #include "cpu_one_step_history.h"
 #include "cpu_local_hs.h"
 #include "cpu_local_olp.h"
@@ -811,10 +813,34 @@ double truncation(int MD_iter,int UCell_flag)
   }else cpu_local_hs=CpuLocalHSPlan(getenv("OPENMX_CPU_LOCAL_HS"),&local_hs_input);
   if(cpu_local_hs<0){fprintf(stderr,"CPU_LOCAL_HS requires flag0/1, fixed one-step mode3 SOC Cluster, no contraction/Hubbard/constraints/corehole\n");MPI_Abort(mpi_comm_level1,96);exit(96);}
   int cpu_vna_requested=CpuVnaShared_Agree(mpi_comm_level1);
-  if(cpu_vna_requested && (cpu_local_hs!=1 || ProExpn_VNA!=1 ||
-      scf_stress_flag || stress_flag || StressConsistency_flag || omp_get_max_threads()!=1)){
-    fprintf(stderr,"[CPU_VNA_SHARED] requires audited localHS, fixed one-step SOC, one thread, VNA projector expansion and Stress off\n");
-    MPI_Abort(mpi_comm_level1,96);exit(96);
+  if(cpu_vna_requested){
+    /* DS_VNA owns projector rows for native owned atoms plus its scratch
+     * views; the shared cache never borrows H/iHNL/OLP ghost storage. Keep
+     * the audited legacy local-HS route, and admit the unified compact GSOC
+     * memory capability without enabling the separate LOCAL_HS/OLP flags.
+     * CpuSOCMemoryEligible supplies the fixed geometry and auxiliary-output
+     * exclusions; retain the additional C2N/history/field checks from DFT. */
+    const char *dm=getenv("OPENMX_CPU_DM_BLAS3");
+    int gsoc_memory=CpuGSOC_Enabled() && CpuDMCoefficient_Kind()==2 &&
+      CpuSOCMemoryEligible() && CpuC3_Mode()==0 && MD_iter==1 &&
+      Use_of_Collinear_Restart==1 && Scf_RestartFromFile==1 &&
+      SpinP_switch_RestartFiles==0 && Pulay_SCF>=4 && !SCF_Control_Temp &&
+      level_fileout<2 && !Constraint_NCS_switch && !Zeeman_NCS_switch &&
+      !Zeeman_NCO_switch && !xmcd_calc && !Voronoi_Charge_flag &&
+      !E_Field_switch && dm && !strcmp(dm,"1");
+    int valid=(cpu_local_hs==1 || gsoc_memory) && ProExpn_VNA==1 &&
+      !scf_stress_flag && !stress_flag && !StressConsistency_flag &&
+      omp_get_max_threads()==1;
+    int local[2]={valid,gsoc_memory},lo[2],hi[2];
+    MPI_Allreduce(local,lo,2,MPI_INT,MPI_MIN,mpi_comm_level1);
+    MPI_Allreduce(local,hi,2,MPI_INT,MPI_MAX,mpi_comm_level1);
+    if(!lo[0] || lo[1]!=hi[1]){
+      fprintf(stderr,"[CPU_VNA_SHARED] requires agreed audited localHS or compact GSOC one-step C2N memory capability, one thread, VNA projector expansion and Stress off\n");
+      MPI_Abort(mpi_comm_level1,96);exit(96);
+    }
+    if(gsoc_memory && myid==Host_ID){
+      printf("CPU_VNA_GSOC_MEMORY provider=gsoc local_HS_required=0 projector_storage=owned_atoms_and_shared_views\n");fflush(stdout);
+    }
   }
   if(cpu_local_hs&&myid==Host_ID){printf("CPU_LOCAL_HS ghost_H_iHNL_payload=omitted OLP=unchanged atom_neighbor_maps=unchanged\n");fflush(stdout);}
 
