@@ -76,7 +76,7 @@ class RealGeometry(unittest.TestCase):
     m.bootstrap(inp,out,'nsoc',out/'environment.txt',runtime_cwd=root)
    report=json.loads((out/'metadata/SYMMETRY_DIAGNOSTIC.json').read_text())
    self.assertFalse(report['runtime_launch_allowed']);self.assertFalse((out/'environment.txt').exists());self.assertEqual(original,inp.read_bytes())
- def test_real_perturbed_D3_needs_above_old_1e4_cap(self):
+ def test_real_perturbed_D3h_needs_above_old_1e4_cap(self):
   positions='1 H 4.2006 3.0001 7.0004 .5 .5\n2 H 6.8997 4.5592457268 6.9998 .5 .5\n3 H 6.9002 1.4406542732 7.0001 .5 .5'
   cell='12 0 0\n-6 10.392304845413264 0\n0 0 16'
   with tempfile.TemporaryDirectory()as tmp:
@@ -88,7 +88,9 @@ class RealGeometry(unittest.TestCase):
   with tempfile.TemporaryDirectory()as tmp:
    root=Path(tmp);m,(inp,out)=self.bootstrap_fixture(root,cell,positions,3e-3);original=inp.read_bytes()
    result=m.bootstrap(inp,out,'nsoc',out/'environment.txt',runtime_cwd=root)
-   self.assertEqual(result['selected_group'],'D3');self.assertEqual(original,inp.read_bytes())
+   self.assertEqual(result['selected_group'],'D3h');self.assertEqual(original,inp.read_bytes())
    prepared=json.loads((out/'metadata/PREPARED.json').read_text());self.assertEqual(prepared['solve_tolerance_ladder_Ang'][-1],3e-3)
+   selected=json.loads((out/'metadata/selected.symmetry.json').read_text())['selected']
+   self.assertTrue(selected['valid']);self.assertEqual(selected['operation_count'],12)
 
 if __name__=='__main__':unittest.main()

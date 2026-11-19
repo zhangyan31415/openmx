@@ -176,10 +176,30 @@ def soc_route_reason(values, route):
     return 'detected group or cell orientation is outside specialized SOC eligibility'
 
 
-def soc_memory_eligibility(prepared, values, threads):
-    """Intersection of the already validated one-step SOC memory guards."""
-    if prepared['SOC_route'] != 'legacy' or prepared['selected_group'] not in ('C3', 'D3'):
-        return False, 'this SOC solver route retains its existing memory layout'
+def soc_coefficient_provider(environment):
+    """Match gsoc_density_provider.h; point-group labels confer no capability."""
+    gsoc = environment.get('OPENMX_CPU_GSOC') == '1'
+    compact_gsoc = environment.get('OPENMX_CPU_GSOC_COMPACT') == '1'
+    compact_c3 = environment.get('OPENMX_CPU_SOC_COMPACT') == '1'
+    if gsoc and compact_gsoc and not compact_c3:
+        return 'gsoc'
+    if not gsoc and not compact_gsoc and compact_c3 and environment.get('OPENMX_CPU_C3') == '3':
+        return 'c3'
+    return None
+
+
+def soc_memory_eligibility(environment, values, threads):
+    """Fixed one-step lifetimes shared by both compact coefficient providers.
+
+    The effective profile, rather than a group whitelist or route name, must
+    supply compact DM/EDM and shared orbital grids. Geometry/basis validation
+    remains the preparation/native solver's responsibility.
+    """
+    if soc_coefficient_provider(environment) is None:
+        return False, 'requires a supported compact SOC coefficient provider'
+    if (environment.get('OPENMX_CPU_DM_BLAS3') != '1' or
+            environment.get('OPENMX_CPU_GRID_SHARED') != '1'):
+        return False, 'requires owner BLAS3 DM/EDM and shared orbital grids'
     if threads != 1:
         return False, 'SOC streaming is validated with one thread per MPI rank'
     if (values.get('scf.spinpolarization','off').lower() != 'nc' or
@@ -198,11 +218,11 @@ def soc_memory_eligibility(prepared, values, threads):
     auxiliary = ('band.dispersion','wannier.func.calc','wannier90.fileout',
                  'cwf.fileout.flag','population.analysis.ao.wanniers',
                  'unfolding.electronic.band','scf.polarization.abc','calc.abc.flag',
-                 'nho.fileout','nbo.fileout')
+                 'nho.fileout','nbo.fileout','xanes.gs.fileout')
     for key in auxiliary:
         if values.get(key,'off').lower() not in off:
             return False, key+' requires the existing observable/export memory layout'
-    return True, 'validated fixed one-step C3/D3 SOC memory lifetime'
+    return True, 'validated fixed one-step compact SOC memory lifetime ('+soc_coefficient_provider(environment)+' provider)'
 
 
 def profiles(prepared, q, api, *, threads=1, values=None, ranks_single_cpu_pinned=False):
@@ -310,22 +330,23 @@ def profiles(prepared, q, api, *, threads=1, values=None, ranks_single_cpu_pinne
         raise ValueError('OPENMX_CPU_SOC_MEMORY must be 0 or 1')
     if stream_request is not None and stream_request not in ('0','1','2'):
         raise ValueError('OPENMX_CPU_VNA_FORCE_STREAM must be 0, 1 or 2')
-    eligible, reason = soc_memory_eligibility(prepared, values, threads)
+    eligible, reason = soc_memory_eligibility(senv, values, threads)
     enabled = memory_request == '1' or (memory_request is None and eligible)
     stream = (stream_request if stream_request is not None else ('2' if eligible else '0')) if enabled else '0'
     senv.update(OPENMX_CPU_SOC_MEMORY='1' if enabled else '0',
                 OPENMX_CPU_VNA_FORCE_STREAM=stream)
     if enabled and stream != '0':
-        # Retain the previous explicit-override contract. Automatic activation
-        # additionally passed all native observable/lifetime guards above.
-        if threads != 1 or not fast_memory or prepared['SOC_route'] != 'legacy':
-            raise ValueError('SOC VNA streaming currently requires fixed legacy SOC, RMM-DIIS and one thread')
+        # An explicit streaming override must obey the same provider and
+        # observable/lifetime contract as the automatic policy.
+        if not eligible:
+            raise ValueError('SOC VNA streaming requires eligible compact one-step SOC: '+reason)
         senv.update(OPENMX_CPU_VNA_SHARED='1', OPENMX_CPU_VNA_RAW0='1')
     if memory_request is not None:
         reason = 'explicit SOC memory override '+memory_request
     prepared['SOC_memory_policy'] = {'enabled': enabled,
         'selection': 'automatic' if memory_request is None else 'explicit',
-        'stream_mode': int(stream), 'reason': reason}
+        'stream_mode': int(stream), 'reason': reason, 'eligible': eligible,
+        'coefficient_provider': soc_coefficient_provider(senv)}
     return {'nsoc': nenv, 'soc': senv}
 
 

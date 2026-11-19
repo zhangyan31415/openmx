@@ -31,20 +31,31 @@ class Usability(unittest.TestCase):
   if covariance is not None:text+='scf.Symmetry.CovarianceTolerance '+covariance+'\n'
   return fixtures.Bootstrap().fixture(root,text)
  def test_real_default_route_profiles_and_summary_are_identical(self):
-  results=[];m=helper()
-  for covariance in [None,'1e-5']:
-   with tempfile.TemporaryDirectory()as tmp:
-    root=Path(tmp);inp,out=self.fixture(root,covariance)
-    result=m.bootstrap(inp,out,'soc',out/'environment.txt',runtime_cwd=root)
-    results.append(result)
-    self.assertEqual(result['SOC_route'],'legacy')
-    report=(out/'symmetry-report.txt').read_text()
-    for field in ['Solver path','Path reason','Geometry tolerance','Detected at','legacy']:
-     self.assertIn(field,report)
-    for key in ['OPENMX_CPU_SOC_COMPACT','OPENMX_CPU_SOC_TR','OPENMX_CPU_SOC_REAL','OPENMX_CPU_OWNER_SPARSE']:
-     self.assertEqual(result['environment'][key],'1')
-  for key in ['OPENMX_CPU_GSOC','OPENMX_CPU_SOC_COMPACT','OPENMX_CPU_SOC_TR','OPENMX_CPU_SOC_REAL','OPENMX_CPU_OWNER_SPARSE']:
-   self.assertEqual(results[0]['environment'][key],results[1]['environment'][key])
+  m=helper()
+  # This planar fixture has D3h. Keep an explicit D3 legacy regression as
+  # well as Auto's full mirror group; neither repeated default may reroute.
+  for group,route in [('D3','legacy'),('D3h','generic')]:
+   results=[]
+   for covariance in [None,'1e-5']:
+    with self.subTest(group=group,covariance=covariance),tempfile.TemporaryDirectory()as tmp:
+     root=Path(tmp);inp,out=self.fixture(root,covariance)
+     if group=='D3':
+      inp.write_text(inp.read_text()+'scf.Symmetry.Mode User\nscf.Symmetry.PointGroup D3\n')
+     result=m.bootstrap(inp,out,'soc',out/'environment.txt',runtime_cwd=root)
+     results.append(result)
+     self.assertEqual(result['selected_group'],group)
+     self.assertEqual(result['SOC_route'],route)
+     report=(out/'symmetry-report.txt').read_text()
+     for field in ['Solver path','Path reason','Geometry tolerance','Detected at',route]:
+      self.assertIn(field,report)
+     if route=='legacy':
+      for key in ['OPENMX_CPU_SOC_COMPACT','OPENMX_CPU_SOC_TR','OPENMX_CPU_SOC_REAL','OPENMX_CPU_OWNER_SPARSE']:
+       self.assertEqual(result['environment'][key],'1')
+     else:
+      self.assertEqual(result['environment']['OPENMX_CPU_GSOC'],'1')
+      self.assertEqual(result['environment']['OPENMX_CPU_GSOC_COMPACT'],'1')
+   for key in ['OPENMX_CPU_GSOC','OPENMX_CPU_SOC_COMPACT','OPENMX_CPU_SOC_TR','OPENMX_CPU_SOC_REAL','OPENMX_CPU_OWNER_SPARSE','OPENMX_CPU_SOC_MEMORY','OPENMX_CPU_VNA_FORCE_STREAM']:
+    self.assertEqual(results[0]['environment'][key],results[1]['environment'][key])
  def test_real_custom_covariance_route_is_visible(self):
   m=helper()
   with tempfile.TemporaryDirectory()as tmp:

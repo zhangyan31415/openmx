@@ -16,6 +16,7 @@
 #include "cpu_gsoc_compact.h"
 #include "gsoc_index.h"
 #include "gsoc_schema.h"
+#include "cpu_soc_memory_reclaim.h"
 #include "../audit/gsoc_operator_gate.h"
 extern int numroc_(int*,int*,int*,int*,int*);
 extern void descinit_(int*,int*,int*,int*,int*,int*,int*,int*,int*,int*);
@@ -43,6 +44,18 @@ static dcomplex ga(dcomplex a,dcomplex b){return gz(a.r+b.r,a.i+b.i);}
 static dcomplex gm(dcomplex a,dcomplex b){return gz(a.r*b.r-a.i*b.i,a.r*b.i+a.i*b.r);}
 static dcomplex gc(dcomplex a){return gz(a.r,-a.i);}
 static void gdie(const char*s){int rank;MPI_Comm_rank(mpi_comm_level1,&rank);fprintf(stderr,"CPU_GSOC_ERROR rank=%d %s\n",rank,s);fflush(stderr);MPI_Abort(mpi_comm_level1,94);abort();}
+/* The existing ELPA/ScaLAPACK route requires a nonempty local matrix on
+ * every BLACS rank. Keep the full selected group; do not merge small sectors
+ * or pretend zero-row/column ranks are supported by the solver. */
+static void gcheck_sector_layout(int sector,const GSec *t){
+ if(t->nr<1||t->nc<1){
+  char message[320];
+  snprintf(message,sizeof(message),
+   "sector=%d n=%d BLACS=%dx%d coord=(%d,%d) nr=%d nc=%d; ELPA requires nonempty local matrices; reduce MPI ranks; full selected group retained",
+   sector,t->n,np_rows2,np_cols2,my_prow2,my_pcol2,t->nr,t->nc);
+  gdie(message);
+ }
+}
 static void* gmem(size_t n,size_t bytes){if(bytes&&n>SIZE_MAX/bytes)gdie("allocation integer overflow");void*p=calloc(n?n:1,bytes);if(!p)gdie("allocation failed");return p;}
 static void grd(void*p,size_t s,size_t n,FILE*f){if(fread(p,s,n,f)!=n)gdie("short GSOC payload");}
 int CpuGSOC_Enabled(void){const char*s=getenv("OPENMX_CPU_GSOC");if(!s||!strcmp(s,"0"))return 0;if(strcmp(s,"1"))gdie("GSOC must be exactly0/1");return 1;}
@@ -116,7 +129,7 @@ static void gload(void){
  int*counts=gmem(G.nat,sizeof(int)),*species=gmem(G.nat,sizeof(int));grd(counts,4,G.nat,f);grd(species,4,G.nat,f);G.mp=gmem(atomnum+1,sizeof(int));int off=0;for(int a=1;a<=atomnum;a++){G.mp[a]=off;int n=Spe_Total_CNO[WhatSpecies[a]];if(counts[a-1]!=n||species[a-1]!=WhatSpecies[a])gdie("basis species/AO ordering mismatch");off+=n;}if(off!=G.n)gdie("native scalar AO count mismatch");free(counts);free(species);
  double gt=grealenv("OPENMX_CPU_GSOC_GEOMETRY_TOL_ANG",5e-5,1e-12,0.02),maxgeom=0;int*perm=gmem(G.nat,sizeof(int)),*seen=gmem(G.nat,sizeof(int));for(int op=0;op<hd[5];op++){double rot[9],shift[3];grd(rot,8,9,f);grd(shift,8,3,f);grd(perm,4,G.nat,f);memset(seen,0,(size_t)G.nat*sizeof(int));for(int i=0;i<9;i++)if(!isfinite(rot[i]))gdie("nonfinite geometry rotation");for(int i=0;i<3;i++){if(!isfinite(shift[i]))gdie("nonfinite geometry shift");for(int j=0;j<3;j++){double v=0;for(int l=0;l<3;l++)v+=rot[3*l+i]*rot[3*l+j];if(fabs(v-(i==j))>1e-10)gdie("nonorthogonal geometry operation");}}double determinant=rot[0]*(rot[4]*rot[8]-rot[5]*rot[7])-rot[1]*(rot[3]*rot[8]-rot[5]*rot[6])+rot[2]*(rot[3]*rot[7]-rot[4]*rot[6]);if(!gsoc_schema_determinant(G.version,determinant))gdie("geometry determinant violates declared GSOC schema version");if(determinant<0)G.improper++;for(int a=0;a<G.nat;a++){int b=perm[a];if(b<0||b>=G.nat||seen[b]++||WhatSpecies[a+1]!=WhatSpecies[b+1])gdie("invalid geometry atom bijection");double dr[3];for(int i=0;i<3;i++){double x=0;for(int j=0;j<3;j++)x+=rot[3*i+j]*Gxyz[a+1][j+1]+shift[j]*tv[j+1][i+1];dr[i]=Gxyz[b+1][i+1]-x;}double er=CpuC3_PeriodicDistanceBohr(dr,nativecell)*BohrR;if(!isfinite(er)||er>gt)gdie("geometry exceeds declared GSOC tolerance");if(er>maxgeom)maxgeom=er;}}free(perm);free(seen);
  G.cp=gmem(G.ns+1,sizeof(int64_t));G.ri=gmem(G.nnz,sizeof(int));G.cv=gmem(G.nnz,sizeof(dcomplex));grd(G.cp,8,G.ns+1,f);grd(G.ri,4,G.nnz,f);grd(G.cv,sizeof(dcomplex),G.nnz,f);if(fgetc(f)!=EOF)gdie("trailing GSOC payload");fclose(f);if(G.cp[0]!=0||G.cp[G.ns]!=G.nnz)gdie("invalid CSC extents");G.rp=gmem(G.ns+1,sizeof(int));G.ci=gmem(G.nnz,sizeof(int));G.rv=gmem(G.nnz,sizeof(dcomplex));for(int j=0;j<G.ns;j++){if(G.cp[j]<0||G.cp[j]>=G.cp[j+1]||G.cp[j+1]>G.nnz)gdie("invalid CSC pointer");for(int64_t a=G.cp[j];a<G.cp[j+1];a++){int i=G.ri[a];if(i<0||i>=G.ns||!isfinite(G.cv[a].r)||!isfinite(G.cv[a].i))gdie("invalid CSC entry");G.rp[i+1]++;}}for(int i=0;i<G.ns;i++)G.rp[i+1]+=G.rp[i];int*pos=gmem(G.ns,sizeof(int));memcpy(pos,G.rp,(size_t)G.ns*sizeof(int));for(int j=0;j<G.ns;j++)for(int64_t a=G.cp[j];a<G.cp[j+1];a++){int i=G.ri[a],at=pos[i]++;G.ci[at]=j;G.rv[at]=G.cv[a];}free(pos);gbasis_validate();
- if(G.rank!=my_prow2*np_cols2+my_pcol2||G.np!=np_rows2*np_cols2)gdie("native BLACS/MPI mapping is not supported row-major layout");for(int k=0;k<G.nsec;k++){GSec*t=G.sec+k;int zero=0,info;t->nb=nblk2;while(t->nb>1&&(t->nb*np_rows2>t->n||t->nb*np_cols2>t->n))t->nb/=2;t->nr=numroc_(&t->n,&t->nb,&my_prow2,&zero,&np_rows2);t->nc=numroc_(&t->n,&t->nb,&my_pcol2,&zero,&np_cols2);if(t->nr<1||t->nc<1)gdie("too many ranks for nonempty ELPA sector");int ld=t->nr;descinit_(t->desc,&t->n,&t->n,&t->nb,&t->nb,&zero,&zero,&ictxt1_2,&ld,&info);if(info)gdie("sector descriptor creation");}
+ if(G.rank!=my_prow2*np_cols2+my_pcol2||G.np!=np_rows2*np_cols2)gdie("native BLACS/MPI mapping is not supported row-major layout");for(int k=0;k<G.nsec;k++){GSec*t=G.sec+k;int zero=0,info;t->nb=nblk2;while(t->nb>1&&(t->nb*np_rows2>t->n||t->nb*np_cols2>t->n))t->nb/=2;t->nr=numroc_(&t->n,&t->nb,&my_prow2,&zero,&np_rows2);t->nc=numroc_(&t->n,&t->nb,&my_pcol2,&zero,&np_cols2);gcheck_sector_layout(k,t);int ld=t->nr;descinit_(t->desc,&t->n,&t->n,&t->nb,&t->nb,&zero,&zero,&ictxt1_2,&ld,&info);if(info)gdie("sector descriptor creation");}
  G.loaded=1;if(!G.rank){printf("CPU_GSOC_BASIS version=%d improper_operations=%d spin_lift=%s scalar_N=%d spinor_N=%d sectors=%d nnz=%lld geometry_max_Ang=%.12e caller_dense_buffers_used=0\n",G.version,G.improper,G.version==2?"axial_detR_R":"proper_R",G.n,G.ns,G.nsec,(long long)G.nnz,maxgeom);fflush(stdout);}}
 /* Contribution to one independent sector. A physical TR partner is averaged
  * into its representative before any real gauge projection. No full AO matrix. */
@@ -158,6 +171,9 @@ static void gasm(GSec*t,void*H,void*S){
  free(buf);free(sum);free(pack);free(recv);free(ct);free(dp);free(pos);free(bucket_ptr);free(bucket_ids);
 }
 static void gsolve_sector(GSec*t,double*eval,int rows,int cols,int world){
+ /* Every rank visits the same independent sectors, even ranks with no local
+  * matrix entries. Only allocator/BLAS caches are reclaimed; Q stays live. */
+ CpuSOCMemoryReclaim("before_gsoc_sector_workspace");
  int one=1,info,nev=t->n,wanted=nev;size_t count=(size_t)t->nr*t->nc,bytes=t->dtype==1?sizeof(double):sizeof(dcomplex);void*H=gmem(count,bytes),*S=gmem(count,bytes),*Q=gmem(count,bytes);double a0=MPI_Wtime();gasm(t,H,S);double a1=MPI_Wtime(),scale=1;
  if(t->dtype==1){double*h=H,*s=S,*q=Q,alpha=1,beta=0;pdpotrf_("L",&t->n,s,&one,&one,t->desc,&info);if(info)gdie("real sector overlap Cholesky");pdsygst_(&one,"L",&t->n,h,&one,&one,t->desc,s,&one,&one,t->desc,&scale,&info);if(info||!isfinite(scale)||scale<=0)gdie("real generalized transform");
   for(int j=0;j<t->nc;j++){int gj=gsoc_global(j,t->nb,my_pcol2,np_cols2);for(int i=0;i<t->nr;i++)if(gsoc_global(i,t->nb,my_prow2,np_rows2)<gj)h[(size_t)j*t->nr+i]=0;}
@@ -168,6 +184,7 @@ static void gsolve_sector(GSec*t,double*eval,int rows,int cols,int world){
   double a2=MPI_Wtime();elpa_solve_evp_complex_2stage_double_impl_(&t->n,&nev,h,&t->nr,eval+t->ofs,q,&t->nr,&t->nb,&t->nc,&rows,&cols,&world);if(nev!=wanted)gdie("complex ELPA returned state count changed");double a3=MPI_Wtime();pztrsm_("L","L","C","N",&t->n,&wanted,&alpha,s,&one,&one,t->desc,q,&one,&one,t->desc);printf("CPU_GSOC_PHASE rank=%d sector=%d dtype=complex128 n=%d assemble=%.9f transform=%.9f eigen=%.9f back=%.9f\n",G.rank,(int)(t-G.sec),t->n,a1-a0,a2-a1,a3-a2,MPI_Wtime()-a3);
  }
  MPI_Bcast(eval+t->ofs,t->n,MPI_DOUBLE,0,mpi_comm_level1);for(int j=0;j<t->n;j++){eval[t->ofs+j]*=scale;if(!isfinite(eval[t->ofs+j]))gdie("nonfinite returned eigenvalue");}if(t->child>=0)memcpy(eval+G.sec[t->child].ofs,eval+t->ofs,(size_t)t->n*sizeof(double));t->Q=Q;free(H);free(S);fflush(stdout);
+ CpuSOCMemoryReclaim("after_gsoc_sector_workspace");
 }
 typedef struct{double e;int source;} GEigen;
 static int gecmp(const void*aa,const void*bb){const GEigen*a=aa,*b=bb;if(a->e<b->e)return-1;if(a->e>b->e)return 1;return(a->source>b->source)-(a->source<b->source);}
@@ -217,4 +234,7 @@ void CpuGSOC_Solve(int step,int maxn,double*ko,double*****nh,double*****im,doubl
  }
  if(!G.rank){printf("CPU_GSOC_SOLVED_AUDIT operator=%s sampled_bands=%d residual_max=%.12e residual_relative=%.12e S_orth=%.12e tolerance=1e-8\n",G.projected?"projected":"raw",count,solved_result.raw_abs,solved_result.raw_relative,solved_result.Sorth);fflush(stdout);}
  if(solved_result.raw_relative>1e-8||solved_result.Sorth>1e-8)gdie("native spinor residual/Sorth against actual solved H/S exceeds tolerance");gexport_reference();CpuSOCNative_MarkSolved(step);CpuGSOC_Release();
+ /* CompactBuild owns independent Q and its CSR copy. Export probes/mp and
+  * native H/S remain live; all solver-only assembly/basis scratch is dead. */
+ CpuSOCMemoryReclaim("after_gsoc_solver_scratch");
 }

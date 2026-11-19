@@ -39,6 +39,7 @@ extern void CpuNSocSymHistoryDestroy(void);
 #include "cpu_c3.h"
 #include "cpu_soc_native.h"
 #include "cpu_gsoc.h"
+#include "gsoc_density_provider.h"
 #include "gsoc_runtime_guard.h"
 #include "gsoc_native_density_audit.h"
 #include "Inputtools.h"
@@ -256,6 +257,7 @@ double DFT(int MD_iter, int Cnt_Now)
   int cpu_direct_density=CpuNSocDirectDensityStartup();
   int cpu_soc_grid_suspended=0;
   int cpu_soc_edm_done=0;
+  int cpu_soc_density_audited=0;
   const char *cpu_soc_stream=getenv("OPENMX_CPU_VNA_FORCE_STREAM");
   int cpu_soc_defer_vna=cpu_soc_memory&&ProExpn_VNA==1&&
     omp_get_max_threads()==1&&cpu_soc_stream&&
@@ -271,6 +273,29 @@ double DFT(int MD_iter, int Cnt_Now)
   (void)CpuNSym_Enabled();
   (void)CpuRSym_Enabled();
   CpuGSOC_ValidateRuntime();
+  /* This translation unit is NOT built with the C3 consumer remap. Use the
+   * provider adapter explicitly for every compact lifetime, including GSOC.
+   * Agree before any conditional reclamation/grid collective. */
+  int cpu_soc_provider=CpuDMCoefficient_Kind();
+  int cpu_soc_compact_memory=cpu_soc_memory&&cpu_soc_provider!=0;
+  {
+    int valid=!cpu_soc_compact_memory ||
+      (MD_iter==1 && DFTSCF_loop==1 && Mixing_switch==1 && Pulay_SCF>=4 &&
+       !SCF_Control_Temp && Use_of_Collinear_Restart==1 &&
+       Scf_RestartFromFile==1 && SpinP_switch_RestartFiles==0 &&
+       level_fileout<2 && !Constraint_NCS_switch && !Zeeman_NCS_switch &&
+       !Zeeman_NCO_switch && !xmcd_calc && !Voronoi_Charge_flag && !E_Field_switch);
+    int local[4]={cpu_soc_memory,cpu_soc_provider,cpu_soc_defer_vna,valid},lo[4],hi[4];
+    MPI_Allreduce(local,lo,4,MPI_INT,MPI_MIN,mpi_comm_level1);
+    MPI_Allreduce(local,hi,4,MPI_INT,MPI_MAX,mpi_comm_level1);
+    if(!lo[3]||lo[0]!=hi[0]||lo[1]!=hi[1]||lo[2]!=hi[2]){
+      fprintf(stderr,"CPU_SOC_MEMORY_REJECT requires agreed compact provider/lifetimes and fixed one-step nonmagnetic C2N RMM-DIIS without auxiliary outputs or fields\n");
+      MPI_Abort(mpi_comm_level1,95);exit(95);
+    }
+    if(cpu_soc_compact_memory&&myid0==Host_ID){
+      printf("CPU_SOC_MEMORY_PROVIDER provider=%s early_EDM=1 grid_suspend_rebuild=1 history_retirement=1 native_HS_DM_EDM_export_retained=1\n",cpu_soc_provider==2?"gsoc":"c3");fflush(stdout);
+    }
+  }
   {
     int local[2]={CpuDmBalanceFlag("OPENMX_CPU_SOC_TR"),CpuDmBalanceFlag("OPENMX_CPU_SOC_REAL")},lo[2],hi[2];
     MPI_Allreduce(local,lo,2,MPI_INT,MPI_MIN,mpi_comm_level1);
@@ -286,7 +311,7 @@ double DFT(int MD_iter, int Cnt_Now)
   }
   {
     int flags[4];const char *dm=getenv("OPENMX_CPU_DM_BLAS3");
-    if(CpuDmBalanceValidate(mpi_comm_level1,(CpuC3_CompactEnabled()||CpuGSOC_CompactEnabled()),dm&&!strcmp(dm,"1"),flags)){
+    if(CpuDmBalanceValidate(mpi_comm_level1,CpuDMCoefficient_Enabled(),dm&&!strcmp(dm,"1"),flags)){
       if(myid0==Host_ID)fprintf(stderr,"CPU_DM_BALANCE invalid/divergent flags: require0/1, compact/BLAS3; cyclic also requires sort+trim\n");
       MPI_Abort(mpi_comm_level1,95);
     }
@@ -778,7 +803,7 @@ double DFT(int MD_iter, int Cnt_Now)
       time6  += Mixing_H(MD_iter, LSCF_iter-SCF_iter_shift, SCF_iter-SCF_iter_shift);
     }
 
-    if(cpu_soc_memory&&CpuC3_CompactEnabled()){
+    if(cpu_soc_compact_memory){
       /* This is the last H-mixing call in a one-step calculation. DIIS stage1
        * below uses residual slot2 only; slots0/1 have no reader in this scope.
        * Current real/imaginary DM and all native H/S tensors remain live. */
@@ -1323,7 +1348,11 @@ double DFT(int MD_iter, int Cnt_Now)
             size_H1,is2,ie2,MP,n,n*2,DM[0],iDM[0],EDM,ko_noncol,CDM1,Work1,EVec1_NonCol);
         }
         cpu_soc_edm_done=1;
-        CpuC3_CompactRelease();
+        /* The audit sees all native DM/EDM/OLP components and unchanged
+         * occupations before the provider's final retirement, exactly once. */
+        gsoc_native_density_audit(ko_noncol);cpu_soc_density_audited=1;
+        CpuDMCoefficient_Release();
+        if(cpu_soc_provider==2)CpuMemoryPhase("after_gsoc_final_EDM_release");
         free(CDM1);CDM1=NULL;free(Work1);Work1=NULL;
         CpuSOCMemoryReclaim("after_EDM_before_grid_rebuild");
         CpuGridShared_BeginRebuild();
@@ -1331,7 +1360,7 @@ double DFT(int MD_iter, int Cnt_Now)
         double elapsed=MPI_Wtime()-begin,critical=0.;
         MPI_Reduce(&elapsed,&critical,1,MPI_DOUBLE,MPI_MAX,Host_ID,mpi_comm_level1);
         cpu_soc_grid_suspended=0;
-        if(myid0==Host_ID){printf("CPU_SOC_GRID_REBUILD critical_seconds=%.9f exact_native_orbitals=1 coefficients_retained_for_EDM=1 retired_mixing_rows=%zu\n",critical,retired);fflush(stdout);}
+        if(myid0==Host_ID){printf("CPU_SOC_GRID_REBUILD critical_seconds=%.9f exact_native_orbitals=1 EDM_complete=1 coefficients_retired=1 retired_mixing_rows=%zu\n",critical,retired);fflush(stdout);}
       }
       time11 += Set_Density_Grid(Cnt_kind,Calc_CntOrbital_ON,DM[0],Density_Grid_B);
 
@@ -1647,12 +1676,12 @@ double DFT(int MD_iter, int Cnt_Now)
 						      DM[0], iDM[0], EDM, ko_noncol, CDM1, Work1, EVec1_NonCol);
     }
 
-    gsoc_native_density_audit(ko_noncol);
-    if(CpuGSOC_CompactEnabled()){CpuGSOC_CompactRelease();CpuMemoryPhase("after_gsoc_final_EDM_release");}
-    if(cpu_soc_memory&&CpuC3_CompactEnabled()&&!cpu_soc_edm_done){
-      /* EDM flags7..10 above are later than Cluster_DFT_NonCol's DM build.
-       * They are the final compact-vector readers in the audited scope. */
-      CpuC3_CompactRelease();
+    if(!cpu_soc_density_audited)gsoc_native_density_audit(ko_noncol);
+    if(!cpu_soc_edm_done&&(cpu_soc_provider==2||cpu_soc_compact_memory)){
+      /* The conservative path retires after flags7..10 and the audit; the
+       * early path already did so before the exact orbital-grid rebuild. */
+      CpuDMCoefficient_Release();
+      if(cpu_soc_provider==2)CpuMemoryPhase("after_gsoc_final_EDM_release");
       CpuSOCMemoryReclaim("after_last_density_reader");
     }
 
@@ -2387,7 +2416,7 @@ double DFT(int MD_iter, int Cnt_Now)
     }
   }
 
-  if(cpu_soc_memory&&CpuC3_CompactEnabled()){
+  if(cpu_soc_compact_memory){
     /* Native first-step mixing and restart writing are complete. Keep the
      * current real/imaginary density, EDM, H/S and all export operators. */
     size_t retired=0;
@@ -4628,7 +4657,7 @@ void Allocate_Free_Cluster_NonCol(int todo_flag)
     free(ko_noncol);
     free(CDM1);
     free(Work1);
-    CpuC3_CompactRelease();
+    CpuDMCoefficient_Release();
     free(EVec1_NonCol);
 
     /* ***************************************************

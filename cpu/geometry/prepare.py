@@ -260,7 +260,7 @@ def prepare(nsoc_input,soc_input,output,group='auto',tolerances=None,atom_tol=5e
 def main():
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument('--nsoc-input',type=Path,required=True);p.add_argument('--soc-input',type=Path,required=True)
- p.add_argument('--output',type=Path,required=True);p.add_argument('--group',choices=['auto','D3','C3','C3h','D2','C2','D4','C4','D6','C6','Ci','Cs'],default='auto')
+ p.add_argument('--output',type=Path,required=True);p.add_argument('--group',choices=['auto','D3','D3h','C3','C3h','D2','D2h','C2','C2h','D4','C4','D6','C6','Ci','Cs'],default='auto')
  p.add_argument('--symprec-ladder',type=float,nargs='+');p.add_argument('--geometry-tol',type=float,default=5e-5)
  p.add_argument('--project-nsoc',action='store_true',help='project real-space H/S during NSOC and export projected H/S (C3/D3 only); DM/EDM hooks are read-only checks')
  p.add_argument('--soc-route',choices=['generic','legacy'],default='generic')

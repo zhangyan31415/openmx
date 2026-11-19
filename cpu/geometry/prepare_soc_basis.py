@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Sparse Gamma nonmagnetic SOC basis from validated crystallographic operations.
 
-Select proper cyclic Cn/dihedral Dn (n=2,3,4,6), C3h, or Ci/Cs subgroups.
+Select proper Cn/Dn (n=2,3,4,6), C2h/D2h/C3h/D3h, or Ci/Cs subgroups.
 C3h uses a commuting rotation/mirror product with an order-six axial lift.
-Dn fixes the real structure C2_perp*T within each rotation phase sector.
+C2h/D2h/D3h use joint rotation and horizontal-mirror phase sectors.
+Dn and Dnh fix the real structure C2_perp*T within each selected sector.
 All dense algebra is confined to one atom orbit and one angular/radial shell;
 there is never a dense full-system basis. Other point groups may use these
 explicit subgroups; this does not claim their full irreducible decomposition.
@@ -30,6 +31,7 @@ def load(name,path):
 detector=load('generic_soc_detector',GEOMETRY/'symmetry_detect.py')
 nsoc=load('generic_soc_scalar_tools',GEOMETRY/'prepare_nsoc_auto.py')
 MAGIC=0x47534F43
+HORIZONTAL_GROUPS=('C2h','D2h','D3h')
 
 def error(a):return float(np.max(np.abs(a),initial=0))
 
@@ -126,6 +128,74 @@ def local_cyclic_basis(r,order,perpendicular=None,tol=2e-10):
     orth=error(full.conj().T@full-np.eye(dim))
     if full.shape!=(dim,dim) or orth>tol:raise ValueError('cyclic sectors do not span an orthonormal full spinor basis')
     return {'basis':basis,'phase':labels,'partner':partners,'dtype':dtypes,'orthogonality_error':orth}
+
+def local_horizontal_basis(r,h,order,perpendicular=None,tol=2e-10):
+    """Joint Cn / horizontal-mirror sectors for C2h, D2h and D3h.
+
+    Polar AO actions commute: [Cn,h]=[C2_perp,h]=0. Their axial spin
+    lifts instead obey r**n=h**2=b**2=-I, [r,h]=0,
+    b r b^-1=r^-1 and b h b^-1=h^-1=-h. All commute with T, T**2=-I.
+    Thus T maps (lambda,mu) to (lambda*,mu*) and A=b*T preserves each
+    joint sector with A**2=+I, allowing real reduced H AND S for Dnh.
+
+    Start with ALL r phases in the mirror +i space. Their T images fill
+    mirror -i. Even D3h's real r phase -1 has a DISTINCT mirror partner;
+    no self-conjugate rotation sector is halved without this joint label.
+    """
+    if order not in (2,3):raise ValueError('horizontal joint basis supports rotation orders 2 and 3')
+    r=np.asarray(r,dtype=complex)
+    if r.ndim!=2 or r.shape[0]!=r.shape[1] or r.shape[0]%2:
+        raise ValueError('invalid horizontal spinor representation shape')
+    dim=r.shape[0];eye=np.eye(dim);t=time_reversal(dim//2)
+    def checked(value,name):
+        value=np.asarray(value,dtype=complex)
+        if value.shape!=r.shape or not np.all(np.isfinite(value)):
+            raise ValueError(name+' must be a finite spinor matrix of matching shape')
+        if error(value.conj().T@value-eye)>tol or error(value@t-t@value.conj())>tol:
+            raise ValueError(name+' must be unitary and commute with time reversal')
+        return value
+    r=checked(r,'rotation');h=checked(h,'horizontal mirror')
+    if error(np.linalg.matrix_power(r,order)+eye)>tol:
+        raise ValueError('rotation lift must have nth power -I')
+    if error(h@h+eye)>tol:
+        raise ValueError('horizontal mirror spin lift must square to -I, not +I')
+    if error(r@h-h@r)>tol:
+        raise ValueError('horizontal mirror must commute with the primary spinor rotation')
+    a=None
+    if perpendicular is not None:
+        b=checked(perpendicular,'perpendicular C2')
+        if (error(b@b+eye)>tol or error(b@r@b.conj().T-r.conj().T)>tol
+                or error(b@h@b.conj().T-h.conj().T)>tol):
+            raise ValueError('perpendicular C2 must square to -I and invert BOTH rotation and mirror lifts')
+        a=b@t
+        if error(a@a.conj()-eye)>tol:raise ValueError('Dnh antiunitary real structure must square to +I')
+    phases=[complex(np.exp(1j*(2*k+1)*np.pi/order)) for k in range(order)]
+    powers=[np.linalg.matrix_power(r,k) for k in range(order)]
+    mirror_projector=(eye-1j*h)*.5
+    basis=[]
+    for phase in phases:
+        projector=sum(phase**(-k)*power for k,power in enumerate(powers))/order
+        projector=projector@mirror_projector
+        if error(projector-projector.conj().T)>tol or error(projector@projector-projector)>tol:
+            raise ValueError('joint horizontal-mirror projector is not a Hermitian projector')
+        ev,q=np.linalg.eigh((projector+projector.conj().T)*.5);q=q[:,ev>.5]
+        if a is not None:q=_real_gauge(q,a,tol)
+        basis.append(q)
+    basis += [t@q.conj() for q in basis]
+    labels=phases+[phase.conjugate() for phase in phases]
+    mirrors=[1j]*order+[-1j]*order
+    sector_error=max(max(error(r@q-z*q),error(h@q-mu*q))
+                     for q,z,mu in zip(basis,labels,mirrors))
+    full=np.column_stack(basis)
+    orth=error(full.conj().T@full-eye) if full.shape==(dim,dim) else float('inf')
+    if orth>tol or sector_error>tol:
+        raise ValueError('joint horizontal-mirror sectors do not span the complete orthonormal spinor space')
+    real_error=0. if a is None else max(error(a@q.conj()-q) for q in basis)
+    if real_error>tol:raise ValueError('Dnh joint sector failed its antiunitary real gauge')
+    return {'basis':basis,'phase':labels,'mirror_phase':mirrors,
+            'partner':[-1]*order+list(range(order)),'dtype':[2 if a is None else 1]*(2*order),
+            'orthogonality_error':orth,'sector_error':sector_error,'real_structure_error':real_error}
+
 
 def local_improper_basis(r,kind,tol=2e-10):
     """Mirror ±i partners or full inversion-parity self-conjugate sectors."""
@@ -351,15 +421,71 @@ def _c3h_subgroup(checked):
     raise ValueError('no commuting C3/perpendicular-mirror subgroup matching C3h')
 
 
+def _horizontal_subgroup(checked,requested):
+    """Select a CLOSED C2h, D2h or D3h, never just a rotation/mirror label.
+
+    Ordering: Cn powers, optional b*Cn powers, then h times the entire
+    proper part. Hence primary=1, perpendicular=n for Dnh, and h=len/2.
+    Fractional translations enter every multiplication/closure test.
+    """
+    if requested not in HORIZONTAL_GROUPS:raise ValueError('unsupported horizontal-mirror subgroup')
+    order=int(requested[1]);dihedral=requested.startswith('D')
+    ops=checked['operations'];_,identity,multiply,_,_=nsoc._group_tables(ops)
+    candidates=[]
+    for i,op in enumerate(ops):
+        r=np.asarray(op['R_cart_orthogonal'])
+        if abs(np.linalg.det(r)-1)>1e-9:continue
+        angle=float(np.arccos(np.clip((np.trace(r)-1)*.5,-1,1)))
+        if abs(angle-2*np.pi/order)>1e-9:continue
+        powers=[identity]
+        for _ in range(1,order):powers.append(multiply(i,powers[-1]))
+        if len(set(powers))!=order or multiply(i,powers[-1])!=identity:continue
+        axis=c2_axis(r) if order==2 else np.array([r[2,1]-r[1,2],r[0,2]-r[2,0],r[1,0]-r[0,1]])/(2*np.sin(angle))
+        for j,mirror in enumerate(ops):
+            h=np.asarray(mirror['R_cart_orthogonal'])
+            if (abs(np.linalg.det(h)+1)>1e-9 or abs(np.trace(h)-1)>1e-9
+                    or error(h@h-np.eye(3))>1e-9 or error(h@axis+axis)>1e-9):
+                continue
+            if multiply(j,j)!=identity or multiply(i,j)!=multiply(j,i):continue
+            proper=powers
+            if dihedral:
+                proper=None
+                for k,op2 in enumerate(ops):
+                    try:perp=c2_axis(op2['R_cart_orthogonal'])
+                    except ValueError:continue
+                    if abs(np.dot(axis,perp))>1e-9 or multiply(k,k)!=identity:continue
+                    if multiply(multiply(k,i),k)!=powers[-1] or multiply(k,j)!=multiply(j,k):continue
+                    trial=powers+[multiply(k,p) for p in powers]
+                    if len(set(trial))==2*order:
+                        proper=trial;break
+                if proper is None:continue
+            ids=proper+[multiply(j,p) for p in proper]
+            if len(set(ids))!=2*len(proper):continue
+            selected=[ops[k] for k in ids]
+            nsoc._group_tables(selected)
+            candidates.append((abs(axis[2]),abs(axis[0]),-i,-j,selected))
+    if not candidates:
+        raise ValueError('no closed rotation/perpendicular-horizontal-mirror subgroup matching '+requested)
+    selected=max(candidates,key=lambda item:item[:4])[-1]
+    return requested,selected,order,(order if dihedral else None)
+
+
 def _cyclic_subgroup(checked,requested):
+    if requested in HORIZONTAL_GROUPS:return _horizontal_subgroup(checked,requested)
     if requested=='C3h':return _c3h_subgroup(checked)
-    proper=_proper_cyclic_subgroup(checked,requested)
-    if requested=='auto':
-        try:joint=_c3h_subgroup(checked)
-        except ValueError:pass
-        else:
-            if len(joint[1])>len(proper[1]):return joint
-    return proper
+    if requested!='auto':return _proper_cyclic_subgroup(checked,requested)
+    # Maximize the number of ACTUAL closed operations, not rotation order
+    # or the detector's point-group label. Ties prefer the mirror group.
+    candidates=[]
+    for kind in ('D3h','D2h','C2h','C3h','proper'):
+        try:
+            if kind=='proper':candidate=_proper_cyclic_subgroup(checked,'auto')
+            elif kind=='C3h':candidate=_c3h_subgroup(checked)
+            else:candidate=_horizontal_subgroup(checked,kind)
+        except ValueError:continue
+        candidates.append(candidate)
+    if not candidates:raise ValueError('no supported closed cyclic/dihedral/horizontal-mirror subgroup')
+    return max(candidates,key=lambda item:len(item[1]))
 
 
 def _proper_cyclic_subgroup(checked,requested):
@@ -389,7 +515,7 @@ def _proper_cyclic_subgroup(checked,requested):
             if requested.startswith('C'):pair=None
             candidates.append((order,pair is not None,abs(axis[2]),abs(axis[0]),-i,powers,pair))
     if not candidates:raise ValueError(f'no supported proper cyclic/dihedral subgroup matching {requested}')
-    order,_,_,_,_,powers,pair=max(candidates,key=lambda v:v[:5])
+    order,_,_,_,_,powers,pair=max(candidates,key=lambda v:(v[0]*(2 if v[1] else 1),)+v[:5])
     ids=powers if pair is None else powers+[multiply(pair,k) for k in powers]
     selected=[ops[k] for k in ids];nsoc._group_tables(selected)
     return ('C' if pair is None else 'D')+str(order),selected,order,(None if pair is None else order)
@@ -409,7 +535,7 @@ def _improper_subgroup(checked,requested):
 def build(input_path,symmetry_json,output,provenance=None,group='auto'):
     if group in ('C2','D2'):
         return _build_c2_d2(input_path,symmetry_json,output,provenance,group)
-    if group not in ('auto','C3','C3h','D3','C4','D4','C6','D6','Ci','Cs'):raise ValueError('unsupported requested subgroup')
+    if group not in ('auto','C2h','D2h','C3','C3h','D3','D3h','C4','D4','C6','D6','Ci','Cs'):raise ValueError('unsupported requested subgroup')
     input_path=Path(input_path);symmetry_json=Path(symmetry_json);output=Path(output)
     structure=detector.parse_openmx(input_path)
     if structure['spin_mode']=='collinear':raise ValueError('collinear magnetism is outside this nonmagnetic contract')
@@ -420,15 +546,25 @@ def build(input_path,symmetry_json,output,provenance=None,group='auto'):
         except ValueError:
             if group!='auto':raise
             kind,ops,order,perp=_improper_subgroup(checked,'auto')
-    improper=kind in ('Ci','Cs')
-    axial=improper or kind=='C3h'
-    # Preserve the existing C2/D2 payload construction, including ordering,
-    # for old commands and for auto selection on existing HgI2 metadata.
-    if order==2 and not improper:return _build_c2_d2(input_path,symmetry_json,output,provenance,kind)
+    improper=kind in ('Ci','Cs');horizontal=kind in HORIZONTAL_GROUPS
+    axial=improper or horizontal or kind=='C3h'
+    mirror=len(ops)//2 if horizontal else 3 if kind=='C3h' else None
+    # Preserve C2/D2's existing payload construction and ordering. C2h/D2h
+    # need the additional mirror label, not the historical two-sector path.
+    if kind in ('C2','D2'):return _build_c2_d2(input_path,symmetry_json,output,provenance,kind)
     shells,offsets,n=nsoc._atom_offsets(structure);perms=[np.asarray(o['atom_permutation']) for o in ops]
     provider=detector._load_orbital_rotation_provider()
     if provider is None:raise RuntimeError('OpenMX AO rotation provider unavailable')
     spins=[spin_rotation(np.linalg.det(o['R_cart_orthogonal'])*np.asarray(o['R_cart_orthogonal'])) if axial else spin_rotation(o['R_cart_orthogonal']) for o in ops]
+    # The spatial group is single-valued; SU2 lifts close only up to the
+    # central sign. Validate against the FULL affine operation product.
+    _,_,multiply,_,_=nsoc._group_tables(ops)
+    spin_product_error=0.
+    for i in range(len(ops)):
+        for j in range(len(ops)):
+            product=spins[i]@spins[j];target=spins[multiply(i,j)]
+            spin_product_error=max(spin_product_error,min(error(product-target),error(product+target)))
+    if spin_product_error>2e-10:raise ValueError('axial spin double-group representation does not close')
     rotations={}
     for species,ls in shells.items():
         for l,nr in ls:
@@ -436,7 +572,8 @@ def build(input_path,symmetry_json,output,provenance=None,group='auto'):
                 value=np.asarray(provider(l,np.asarray(op['R_cart_orthogonal'])),dtype=complex)
                 if error(value.imag)>1e-10:raise ValueError('orbital action must be real in OpenMX convention')
                 rotations[species,l,g]=value.real
-    sector_columns=[[] for k in range(order)];seen=set();cache={};checks=[];max_local=0;layout=None
+    sector_columns=[[] for k in range(2*order if horizontal else order)]
+    seen=set();cache={};checks=[];sector_checks=[];real_checks=[];max_local=0;layout=None
     for atom in range(structure['natoms']):
         if atom in seen:continue
         orbit=nsoc._orbit(atom,perms);seen.update(orbit);where={a:i for i,a in enumerate(orbit)}
@@ -452,8 +589,13 @@ def build(input_path,symmetry_json,output,provenance=None,group='auto'):
                         b=int(perms[g][a]);i=where[b]*d;j=where[a]*d
                         orbital[i:i+d,j:j+d]=rotations[species,l,g]
                     reps.append(np.kron(spins[g],orbital))
-                cache[key]=local_improper_basis(reps[1],kind) if improper else local_cyclic_basis(reps[1],order,None if perp is None else reps[perp])
+                if horizontal:
+                    cache[key]=local_horizontal_basis(reps[1],reps[mirror],order,None if perp is None else reps[perp])
+                elif improper:cache[key]=local_improper_basis(reps[1],kind)
+                else:cache[key]=local_cyclic_basis(reps[1],order,None if perp is None else reps[perp])
             layout=cache[key];checks.append(layout['orthogonality_error'])
+            if horizontal:
+                sector_checks.append(layout['sector_error']);real_checks.append(layout['real_structure_error'])
             for radial in range(nr):
                 scalar=np.array([offsets[a]+base+radial*d+mu for a in orbit for mu in range(d)]);rows=np.r_[scalar,n+scalar]
                 for k,q in enumerate(layout['basis']):
@@ -486,15 +628,25 @@ def build(input_path,symmetry_json,output,provenance=None,group='auto'):
           'sector_sizes':sizes,'dtype':dtype,'partner':partners,'sector_phases':[[float(z.real),float(z.imag)] for z in phases],
           'nnz':len(vals),'operations':ops,'species_order':species_order,'primary_operation':1,'perpendicular_operation':perp,
           'primary_operation_kind':'C3_horizontal_mirror_product' if kind=='C3h' else 'inversion_or_mirror' if improper else 'proper_rotation',
-          'horizontal_mirror_operation':3 if kind=='C3h' else None,
+          'horizontal_mirror_operation':mirror,
+          'sector_construction':'joint_rotation_and_horizontal_mirror' if horizontal else 'single_primary_generator',
           'spin_order':'all up scalar AOs, then all down','spin_rotation_convention':'axial SU2(det(R)*R), AO uses physical polar R' if axial else 'proper SU2(R), AO uses physical R','time_reversal':'J K, J=i sigma_y; conjugate distinct phase partner=J U_source*; self-conjugate phase solved in full',
           'real_structure':None if perp is None else 'C2_perpendicular*T fixes every sector basis; self-conjugate sectors are NOT halved',
           'validation':{'geometry_revalidated':True,'scalar_ao_representation_revalidated':True,'max_geometry_residual_Ang':checked['max_geometry_residual_Ang'],'symprec_Ang':checked['symprec_Ang'],
                         'spinor_lift_power':1 if kind=='Ci' else -1,'time_reversal_squared':-1,'real_structure_squared':None if perp is None else 1,
+                        'spinor_double_group':True,'max_spin_lift_product_error':spin_product_error,
                         'max_local_orthogonality_error':max(checks),'h_s_covariance_checked':False,'occupations_time_reversal_checked':False},
           'scope':'Gamma fixed geometry nonmagnetic SOC; explicit operation-driven subgroup, not complete arbitrary point-group irreps; native H/S and TR covariance checks required',
           'complexity':'linear in atom count at fixed subgroup and basis; no dense global U','largest_local_dimension':max_local,
           'python':sys.executable,'python_version':sys.version.split()[0]}
+    if horizontal:
+        info['sector_mirror_phases']=[[float(layout['mirror_phase'][k].real),float(layout['mirror_phase'][k].imag)] for k in keep]
+        info['time_reversal']='J K, J=i sigma_y; (rotation,mirror) phases conjugated jointly; U_partner=J U_source*; no within-sector halving'
+        info['real_structure']=None if perp is None else 'C2_perpendicular*T fixes each joint rotation/mirror sector; square +I'
+        info['independent_sector_count']=sum(p<0 for p in partners)
+        info['validation'].update(horizontal_mirror_lift_squared=-1,
+                                  max_local_joint_sector_error=max(sector_checks),
+                                  max_local_real_structure_error=max(real_checks))
     if provenance:Path(provenance).write_text(json.dumps(info,indent=2)+'\n')
     return info
 
@@ -536,7 +688,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--input',type=Path,required=True);p.add_argument('--symmetry-json',type=Path,
                    help='validated metadata; if omitted, detect automatically beside output')
-    p.add_argument('--output',type=Path,required=True);p.add_argument('--provenance',type=Path);p.add_argument('--group',choices=['auto','C2','D2','C3','C3h','D3','C4','D4','C6','D6','Ci','Cs'],default='auto')
+    p.add_argument('--output',type=Path,required=True);p.add_argument('--provenance',type=Path);p.add_argument('--group',choices=['auto','C2','C2h','D2','D2h','C3','C3h','D3','D3h','C4','D4','C6','D6','Ci','Cs'],default='auto')
     p.add_argument('--symprec-ladder',type=float,nargs='+',default=DEFAULT_SYMPREC_LADDER,
                    help='strictly increasing geometry tolerance scan in Angstrom')
     p.add_argument('--geometry',choices=['strict'],default='strict',

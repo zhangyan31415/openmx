@@ -254,11 +254,12 @@ class Bootstrap(unittest.TestCase):
             with contextlib.redirect_stdout(captured):
                 result = m.bootstrap(path, out, 'nsoc', out/'environment.txt', runtime_cwd=root)
             self.assertEqual(result['request']['mode'], 'auto')
-            self.assertEqual(result['selected_group'], 'D2')
+            self.assertEqual(result['selected_group'], 'D2h')
             report = captured.getvalue()
             selected = json.loads((out/'metadata/selected.symmetry.json').read_text())['selected']
-            self.assertIn('CPU_SYMMETRY_SUMMARY stage=nsoc selected_group=D2', report)
-            self.assertIn('operations=4', report)
+            self.assertEqual(selected['operation_count'], 8)
+            self.assertIn('CPU_SYMMETRY_SUMMARY stage=nsoc selected_group=D2h', report)
+            self.assertIn('operations=8', report)
             self.assertIn('geometry_max_Ang=', report)
             operations = [line for line in report.splitlines() if line.startswith('CPU_SYMMETRY_OPERATION ')]
             self.assertEqual(len(operations), selected['operation_count'])

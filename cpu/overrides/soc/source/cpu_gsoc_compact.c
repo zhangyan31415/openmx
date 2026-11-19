@@ -31,7 +31,7 @@ static dcomplex cz(double r,double i){dcomplex z;z.r=r;z.i=i;return z;}
 static dcomplex cmul(dcomplex a,dcomplex b){return cz(a.r*b.r-a.i*b.i,a.r*b.i+a.i*b.r);}
 static int cecomp(const void *aa,const void *bb){const CEigen *a=aa,*b=bb;if(a->e<b->e)return-1;if(a->e>b->e)return 1;return(a->source>b->source)-(a->source<b->source);}
 int CpuGSOC_CompactEnabled(void){const char *s=getenv("OPENMX_CPU_GSOC_COMPACT");if(!s||!strcmp(s,"0"))return 0;if(strcmp(s,"1"))cdie("COMPACT must be exactly 0/1");return 1;}
-int CpuGSOC_CompactLocalBands(void){return C.built?C.nlocal:0;}
+int CpuGSOC_CompactLocalBands(void){if(!C.built)cdie("compact coefficients requested before solve or after retirement");return C.nlocal;}
 int CpuGSOC_CompactSortedBand(int b){if(!C.built||b<0||b>=C.nlocal)cdie("logical local band out of range");return C.band[b].sorted+1;}
 size_t CpuGSOC_CompactBytes(void){return C.bytes;}
 
