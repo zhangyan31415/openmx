@@ -94,21 +94,17 @@ cp -a case/nsoc/openmx_rst case/soc/
 | 开启对称性时找不到Python包 | 在运行节点加载构建时的Python环境，确认NumPy、SciPy、spglib可导入；无需安装moirekp。 |
 | 移动安装后找不到准备工具 | `openmx-cpu`和旁边的`resources/`一起移动，保留可访问的构建时Python环境。 |
 | 没有检测到可用群 | 查看启动诊断；较宽容差候选只作提示，不会自动用于SCF。[详细处理](SYMMETRY_TOLERANCE.md)。 |
-| SOC没有使用专用路径 | 查看`.out`的Solver path和Path reason。群／方向、求解器、观测量及高级检查契约都会影响适用范围。 |
+| 求解路径与预期不同 | 查看 `.out` 的 `Solver path` 和 `Path reason`；点群／方向、观测量及高级检查参数决定实际内核，通用 GSOC 同样支持低内存策略。 |
+| 小体系报某个 GSOC 扇区的局部矩阵为空 | 减少 MPI 进程数。当前 ELPA／BLACS 路径要求每个进程在每个求解扇区持有非空行、列；更完整的镜面分块会产生更小扇区，程序保留所选群，不静默丢态或改用较小子群。 |
 | 显式写默认值后路径改变 | 已修复与默认协变容差等价的请求；省略与显式默认值行为一致。自定义非默认契约仍保留其检查，不会被忽略。 |
 | SOC找不到重启文件 | 核对上一阶段System.Name、本次scf.restart.filename、复制后的`*_rst/`目录及相同MPI布局。 |
 | 程序退出但NSOC未收敛 | 正常结束不等于收敛；检查收敛标记和残差，不接未收敛检查点。 |
 | 更新源码后仍看到旧行为 | 准备工具随构建安装到resources；更新后重新构建至新的输出目录，勿覆盖运行中的安装。 |
 
-## 自动选择SOC内存布局
+## 自动选择 SOC 内存布局
 
-普通用户保持 `scf.Symmetry on` 即可。对已验证的固定结构、非磁Gamma点、
-C3/D3专用路径、Cluster、RMM-DIIS、C2N一步SOC、每MPI进程1线程，初始化时
-自动选择SOC内存生命周期优化和VNA逐对流式收缩。几何、网格、History输入、
-SCF门限、返回态、能量、力及H/S输出要求保持不变。
+保持 `scf.Symmetry on` 即可。固定结构、非磁 Γ 点的 `Cluster`／RMM-DIIS／C2N 一步 SOC，在每 MPI 进程 1 线程时，自动使用兼容的内存生命周期优化与 VNA 逐对流式收缩。该策略同时覆盖 C3/D3 专用求解器与通用 GSOC 求解器，不再按点群名称排除 C2、D2、Cs、Ci、C3h 等路径；C2h、D2h、D3h 也使用同一套策略。
 
-程序在stdout和`.out`的对称性摘要中输出`SOC memory policy`、
-`VNA streaming mode`和原因；BOOTSTRAP.json同时保存实际策略。
-一般用户不需要设置开发用环境变量。其他群、通用spinor路径、多线程布局或
-需要额外可观测量的配置继续使用其现有实现，并在摘要中说明选择原因。
-这次默认行为调整复用已有数值实现，不承诺SOC峰值一定低于NSOC。
+这些优化压缩几何索引，在求解期间挂起可重建的轨道网格，及时回收不再使用的混合历史，提前完成 EDM 后释放系数，并逐对计算 VNA 力导数。几何、积分网格、SCF 阈值、占据、原生能量／受力及匹配 H/S 输出保持原有计算约定。点群和扇区不同仍使用各自的表示与求解内核。
+
+stdout 和 `.out` 的对称性摘要显示 `SOC memory policy`、`VNA streaming mode` 及选择原因，`BOOTSTRAP.json` 保存同一策略。多线程、能带或其他依赖额外态／网格数据的输出配置按原有布局执行。普通使用无需环境变量；诊断对照可显式关闭内存策略或流式收缩，具体测试与可用开关见[统一 SOC 内存与镜面群说明](GSOC_MIRROR_MEMORY.md)。

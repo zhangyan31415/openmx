@@ -1,0 +1,1062 @@
+{
+  "candidate_commit": "619b24ebcc2b0f6fe9296cad0eb0c3698c601284",
+  "baseline_commit": "56e6c46f8ec14c12f9c63db61c82b1b3677a76aa",
+  "candidate_binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417",
+  "baseline_binary_sha256": "53ef2332b03a0707704d0bbcfd5c897f1e4f21ead15714cacba0621022b4ee3f",
+  "node": "test001",
+  "environment_prefix": "/data/home/zy/mambaforge/envs/moirekp",
+  "python_version": "3.11.15",
+  "native_environment": "/data/home/apps/oneapi2022.3",
+  "MPI": "Intel MPI 2021.7.1, I_MPI_FABRICS=shm, single node",
+  "hardware": "Intel Xeon Gold6430, 64 physical CPUs, one thread/core",
+  "passed": true,
+  "valid_runs": 20,
+  "strict_SOC_pairs": 11,
+  "strict_fresh_NSOC_pairs": 2,
+  "unit_tests": {
+    "ran": 309,
+    "passed": 308,
+    "external_fixture_skipped": 1
+  },
+  "cutoff_Ry": 150,
+  "criterion_Ha": 1e-06,
+  "electronic_temperature_K": 300,
+  "representation": "OpenMX nonorthogonal PAOs, matching H/S; nonmagnetic Gamma; matching frozen scalar checkpoint -> one SOC step",
+  "archive_root": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native",
+  "source_report": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/validation/NATIVE_REPORT.json",
+  "source_runs_csv": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/validation/NATIVE_RUNS.csv",
+  "implementation_gates": {
+    "absolute_energy_Ha": 1e-08,
+    "H_S_DM": 1e-10,
+    "force_meV_A": 0.001,
+    "electron_trace": 1e-05,
+    "DM_Hermiticity": 1e-09,
+    "sampled_residual_and_Sorth": 1e-08,
+    "tiny_DM_EDM": 1e-10,
+    "tiny_trace_identity": 1e-07
+  },
+  "paired_repeats": 1,
+  "memory_metric": "dedicated cgroup-v2 kernel peak, shared pages once; includes file cache and helper/controller",
+  "source_report_sha256": "69cb5c0efdd4af07cfd89f69e61a64c6959e428e3bdb8e5c2cfc0f92eeeaaaac",
+  "source_runs_csv_sha256": "f90ab7bb188938641f400e731a6955b11c6b4da9e1bebf55cbb528318c2af3cf",
+  "cases": {
+    "hgi2_d2": {
+      "group": "D2",
+      "atoms": 366,
+      "scalar_AO": 6954,
+      "electrons": 3904.0,
+      "basis": {
+        "Hg": "Hg8.0-s3p2d2",
+        "I": "I7.0-s3p2d2"
+      },
+      "ranks": 16,
+      "threads": 1,
+      "category": "bounded native regression on published 10.39deg AA qk MLFF cell-fix geometry; not a new angle or production convergence",
+      "source_structure": "/data/work/twistproject/2.square_lattice/1.HgI2/AA/4.openmx_qk__mlff__cell_fix/5_10.39",
+      "reference_input": "/data/work/zy/software/2.mp_openmx/results/openmx_bench_bigmem002_20261116_1555/inputs/HgI2_AA_5_10.39_sym_D2",
+      "input_mode": "Auto",
+      "cpu_ids": [
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62
+      ],
+      "checkpoint_case": "hgi2_d2",
+      "runs": {
+        "baseline_off": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/hgi2_d2/baseline_off/soc",
+          "run_record_sha256": "e3f3d7ad1d7f52c9ad4f27ecf75d2c405c5d088224c1f712ef186777cb59dd79",
+          "peak_bytes": 30853074944,
+          "peak_GiB": 28.73416519165039,
+          "wall_seconds": 137.1345849186182,
+          "native_seconds": 135.899,
+          "SCF_steps": 1,
+          "input_sha256": "99d74f2cb29915e2ddee240b276476521450fc0d54f7417c426d8a15270ad737",
+          "binary_sha256": "53ef2332b03a0707704d0bbcfd5c897f1e4f21ead15714cacba0621022b4ee3f",
+          "solved_eigenpair_audit": [
+            {
+              "operator": "projected",
+              "sampled_bands": 8.0,
+              "residual_max": 1.737793349177e-15,
+              "residual_relative": 2.113361222738e-14,
+              "S_orth": 2.892750110742e-15,
+              "tolerance": 1e-08
+            }
+          ]
+        },
+        "candidate_v2_off": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/hgi2_d2/candidate_v2_off/soc",
+          "run_record_sha256": "a02a8500aac0cbbdb4930e471590038102447a1fbef5599fc42cb248b5b50c60",
+          "peak_bytes": 30778875904,
+          "peak_GiB": 28.665061950683594,
+          "wall_seconds": 136.6342620672658,
+          "native_seconds": 135.168,
+          "SCF_steps": 1,
+          "input_sha256": "99d74f2cb29915e2ddee240b276476521450fc0d54f7417c426d8a15270ad737",
+          "binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417",
+          "solved_eigenpair_audit": [
+            {
+              "operator": "projected",
+              "sampled_bands": 8.0,
+              "residual_max": 2.0130215889e-15,
+              "residual_relative": 1.93543548076e-14,
+              "S_orth": 2.886597097837e-15,
+              "tolerance": 1e-08
+            }
+          ]
+        },
+        "candidate_v2_memory_stream0": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/hgi2_d2/candidate_v2_memory_stream0/soc",
+          "run_record_sha256": "671805dcd9e1f486836c17995d70b14c43691c6bdb79b9cd7e7dd3bd6442aa44",
+          "peak_bytes": 25202438144,
+          "peak_GiB": 23.471599578857422,
+          "wall_seconds": 138.6211393531412,
+          "native_seconds": 137.391,
+          "SCF_steps": 1,
+          "input_sha256": "99d74f2cb29915e2ddee240b276476521450fc0d54f7417c426d8a15270ad737",
+          "binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417",
+          "solved_eigenpair_audit": [
+            {
+              "operator": "projected",
+              "sampled_bands": 8.0,
+              "residual_max": 1.495477203996e-15,
+              "residual_relative": 1.931464308665e-14,
+              "S_orth": 6.002629908363e-15,
+              "tolerance": 1e-08
+            }
+          ]
+        },
+        "candidate_v2_memory_stream2": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/hgi2_d2/candidate_v2_memory_stream2/soc",
+          "run_record_sha256": "09f0e16657e8a3b8f8d02d73c29c452cf99a6775f714eda0f55aa589b620bc3c",
+          "peak_bytes": 21227212800,
+          "peak_GiB": 19.76938247680664,
+          "wall_seconds": 140.60990834096447,
+          "native_seconds": 139.594,
+          "SCF_steps": 1,
+          "input_sha256": "99d74f2cb29915e2ddee240b276476521450fc0d54f7417c426d8a15270ad737",
+          "binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417",
+          "solved_eigenpair_audit": [
+            {
+              "operator": "projected",
+              "sampled_bands": 8.0,
+              "residual_max": 1.829657095582e-15,
+              "residual_relative": 1.941599101281e-14,
+              "S_orth": 2.012470550256e-15,
+              "tolerance": 1e-08
+            }
+          ]
+        }
+      },
+      "comparisons": {
+        "old_vs_candidate_off": {
+          "passed": true,
+          "absolute_energy_error_Ha": 0.0,
+          "force_error_meV_A": 0.0,
+          "max_H": 4.040496236201729e-15,
+          "max_S": 0.0,
+          "max_DM": 6.59173236827737e-15,
+          "electron_trace_error": 1.5916157281026244e-11,
+          "DM_Hermiticity": 6.743737512859838e-17,
+          "geometry_sha256": "712e9ba389442f4f2157edfa19c8d1db4aba93f2be77f70903a918c110ed42e9",
+          "structural_activation_checks": {
+            "candidate_complete": true,
+            "reference_complete": true,
+            "same_input": true,
+            "same_layout": true,
+            "selected_group": true,
+            "all_ranks_in_dedicated_cgroup": true,
+            "single_restart_step": true,
+            "identical_seed_bytes": true,
+            "policy_memory_matches": true,
+            "policy_stream_matches": true,
+            "no_memory_lifecycle_activation": true,
+            "no_VNA_stream": true,
+            "native_solved_generalized_eigenpair": true
+          }
+        },
+        "lifecycle_off_vs_on_stream0": {
+          "passed": true,
+          "absolute_energy_error_Ha": 0.0,
+          "force_error_meV_A": 0.0,
+          "max_H": 4.040496236201729e-15,
+          "max_S": 0.0,
+          "max_DM": 6.613633252161577e-15,
+          "electron_trace_error": 1.4097167877480388e-11,
+          "DM_Hermiticity": 7.632783294297951e-17,
+          "geometry_sha256": "712e9ba389442f4f2157edfa19c8d1db4aba93f2be77f70903a918c110ed42e9",
+          "structural_activation_checks": {
+            "candidate_complete": true,
+            "reference_complete": true,
+            "same_input": true,
+            "same_layout": true,
+            "selected_group": true,
+            "all_ranks_in_dedicated_cgroup": true,
+            "single_restart_step": true,
+            "identical_seed_bytes": true,
+            "policy_memory_matches": true,
+            "policy_stream_matches": true,
+            "policy_provider_gsoc": true,
+            "CPU_SOC_MEMORY_PROVIDER provider=gsocexactly_once": true,
+            "CPU_SOC_EARLY_HISTORY_RELEASE exactly_once": true,
+            "CPU_SOC_GRID_REBUILD exactly_once": true,
+            "CPU_SOC_FINAL_HISTORY_RELEASE exactly_once": true,
+            "grid_suspend_exactly_once": true,
+            "coefficients_retired_before_grid": true,
+            "GSOC_final_retirement_exactly_once": true,
+            "stream_matches_actual_contraction": true,
+            "native_solved_generalized_eigenpair": true
+          }
+        },
+        "VNA_stream0_vs_stream2": {
+          "passed": true,
+          "absolute_energy_error_Ha": 0.0,
+          "force_error_meV_A": 0.0,
+          "max_H": 3.257919108101692e-14,
+          "max_S": 0.0,
+          "max_DM": 1.112803425795672e-13,
+          "electron_trace_error": 1.6370904631912708e-11,
+          "DM_Hermiticity": 7.28583859910259e-17,
+          "geometry_sha256": "712e9ba389442f4f2157edfa19c8d1db4aba93f2be77f70903a918c110ed42e9",
+          "structural_activation_checks": {
+            "candidate_complete": true,
+            "reference_complete": true,
+            "same_input": true,
+            "same_layout": true,
+            "selected_group": true,
+            "all_ranks_in_dedicated_cgroup": true,
+            "single_restart_step": true,
+            "identical_seed_bytes": true,
+            "policy_memory_matches": true,
+            "policy_stream_matches": true,
+            "policy_provider_gsoc": true,
+            "CPU_SOC_MEMORY_PROVIDER provider=gsocexactly_once": true,
+            "CPU_SOC_EARLY_HISTORY_RELEASE exactly_once": true,
+            "CPU_SOC_GRID_REBUILD exactly_once": true,
+            "CPU_SOC_FINAL_HISTORY_RELEASE exactly_once": true,
+            "grid_suspend_exactly_once": true,
+            "coefficients_retired_before_grid": true,
+            "GSOC_final_retirement_exactly_once": true,
+            "stream_matches_actual_contraction": true,
+            "new_guard_admitted_gsoc_without_localHS": true,
+            "generic_localHS_remains_disabled": true,
+            "generic_localOLP_remains_disabled": true,
+            "native_solved_generalized_eigenpair": true
+          }
+        }
+      },
+      "observed_off_to_stream2_reduction_percent": 31.033177214762
+    },
+    "hgi2_c2": {
+      "group": "C2",
+      "atoms": 366,
+      "scalar_AO": 6954,
+      "electrons": 3904.0,
+      "basis": {
+        "Hg": "Hg8.0-s3p2d2",
+        "I": "I7.0-s3p2d2"
+      },
+      "ranks": 16,
+      "threads": 1,
+      "category": "bounded native regression on published 10.39deg AA qk MLFF cell-fix geometry; not a new angle or production convergence",
+      "source_structure": "/data/work/twistproject/2.square_lattice/1.HgI2/AA/4.openmx_qk__mlff__cell_fix/5_10.39",
+      "reference_input": "/data/work/zy/software/2.mp_openmx/results/openmx_bench_bigmem002_20261116_1555/inputs/HgI2_AA_5_10.39_sym_C2",
+      "input_mode": "User",
+      "cpu_ids": [
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46,
+        48,
+        50,
+        52,
+        54,
+        56,
+        58,
+        60,
+        62
+      ],
+      "checkpoint_case": "hgi2_d2",
+      "runs": {
+        "baseline_off": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/hgi2_c2/baseline_off/soc",
+          "run_record_sha256": "3ab7d2e351ef04ecac305de4b7a696d851ddc026a8d381bb1ebced342a2e9bf0",
+          "peak_bytes": 31537508352,
+          "peak_GiB": 29.371593475341797,
+          "wall_seconds": 136.17109618801624,
+          "native_seconds": 134.549,
+          "SCF_steps": 1,
+          "input_sha256": "382a2d77bd3c5e7648ba744a037240a59b59721aea753a8f9e1e4dcfbc8325c0",
+          "binary_sha256": "53ef2332b03a0707704d0bbcfd5c897f1e4f21ead15714cacba0621022b4ee3f",
+          "solved_eigenpair_audit": [
+            {
+              "operator": "projected",
+              "sampled_bands": 8.0,
+              "residual_max": 2.412350356357e-15,
+              "residual_relative": 1.571326612546e-14,
+              "S_orth": 2.550328063956e-15,
+              "tolerance": 1e-08
+            }
+          ]
+        },
+        "candidate_v2_off": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/hgi2_c2/candidate_v2_off/soc",
+          "run_record_sha256": "578f1a1d074d4616dca186c4f596553b4ee31a32581ecebedf8a61a93cd4f057",
+          "peak_bytes": 31533334528,
+          "peak_GiB": 29.367706298828125,
+          "wall_seconds": 136.10865933308378,
+          "native_seconds": 134.522,
+          "SCF_steps": 1,
+          "input_sha256": "382a2d77bd3c5e7648ba744a037240a59b59721aea753a8f9e1e4dcfbc8325c0",
+          "binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417",
+          "solved_eigenpair_audit": [
+            {
+              "operator": "projected",
+              "sampled_bands": 8.0,
+              "residual_max": 2.319344568187e-15,
+              "residual_relative": 1.601105091083e-14,
+              "S_orth": 4.440927208229e-15,
+              "tolerance": 1e-08
+            }
+          ]
+        },
+        "candidate_v2_memory_stream0": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/hgi2_c2/candidate_v2_memory_stream0/soc",
+          "run_record_sha256": "87bde780c2545a260d24f95bd9bf3a08dcd6616f4e616c1f92fa9e42dc15f7e3",
+          "peak_bytes": 25347633152,
+          "peak_GiB": 23.606822967529297,
+          "wall_seconds": 137.1250711060129,
+          "native_seconds": 135.981,
+          "SCF_steps": 1,
+          "input_sha256": "382a2d77bd3c5e7648ba744a037240a59b59721aea753a8f9e1e4dcfbc8325c0",
+          "binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417",
+          "solved_eigenpair_audit": [
+            {
+              "operator": "projected",
+              "sampled_bands": 8.0,
+              "residual_max": 2.74908158419e-15,
+              "residual_relative": 1.557539779791e-14,
+              "S_orth": 3.695441489211e-15,
+              "tolerance": 1e-08
+            }
+          ]
+        },
+        "candidate_v2_memory_stream2": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/hgi2_c2/candidate_v2_memory_stream2/soc",
+          "run_record_sha256": "4e8138f54188e9b7da1c1f72977d754f6118d89247edf33f82510578c1d503d7",
+          "peak_bytes": 21395410944,
+          "peak_GiB": 19.926029205322266,
+          "wall_seconds": 140.63449317915365,
+          "native_seconds": 139.511,
+          "SCF_steps": 1,
+          "input_sha256": "382a2d77bd3c5e7648ba744a037240a59b59721aea753a8f9e1e4dcfbc8325c0",
+          "binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417",
+          "solved_eigenpair_audit": [
+            {
+              "operator": "projected",
+              "sampled_bands": 8.0,
+              "residual_max": 3.552519148333e-15,
+              "residual_relative": 1.627412612497e-14,
+              "S_orth": 2.448709344544e-15,
+              "tolerance": 1e-08
+            }
+          ]
+        }
+      },
+      "comparisons": {
+        "old_vs_candidate_off": {
+          "passed": true,
+          "absolute_energy_error_Ha": 0.0,
+          "force_error_meV_A": 0.0,
+          "max_H": 8.080233530882719e-15,
+          "max_S": 0.0,
+          "max_DM": 1.2751518591036515e-14,
+          "electron_trace_error": 2.5011104298755527e-11,
+          "DM_Hermiticity": 8.760353553682876e-17,
+          "geometry_sha256": "712e9ba389442f4f2157edfa19c8d1db4aba93f2be77f70903a918c110ed42e9",
+          "structural_activation_checks": {
+            "candidate_complete": true,
+            "reference_complete": true,
+            "same_input": true,
+            "same_layout": true,
+            "selected_group": true,
+            "all_ranks_in_dedicated_cgroup": true,
+            "single_restart_step": true,
+            "identical_seed_bytes": true,
+            "policy_memory_matches": true,
+            "policy_stream_matches": true,
+            "no_memory_lifecycle_activation": true,
+            "no_VNA_stream": true,
+            "native_solved_generalized_eigenpair": true
+          }
+        },
+        "lifecycle_off_vs_on_stream0": {
+          "passed": true,
+          "absolute_energy_error_Ha": 3.637978807091713e-12,
+          "force_error_meV_A": 0.0,
+          "max_H": 8.080233530882719e-15,
+          "max_S": 0.0,
+          "max_DM": 1.2761059570154387e-14,
+          "electron_trace_error": 2.546585164964199e-11,
+          "DM_Hermiticity": 8.196568423990414e-17,
+          "geometry_sha256": "712e9ba389442f4f2157edfa19c8d1db4aba93f2be77f70903a918c110ed42e9",
+          "structural_activation_checks": {
+            "candidate_complete": true,
+            "reference_complete": true,
+            "same_input": true,
+            "same_layout": true,
+            "selected_group": true,
+            "all_ranks_in_dedicated_cgroup": true,
+            "single_restart_step": true,
+            "identical_seed_bytes": true,
+            "policy_memory_matches": true,
+            "policy_stream_matches": true,
+            "policy_provider_gsoc": true,
+            "CPU_SOC_MEMORY_PROVIDER provider=gsocexactly_once": true,
+            "CPU_SOC_EARLY_HISTORY_RELEASE exactly_once": true,
+            "CPU_SOC_GRID_REBUILD exactly_once": true,
+            "CPU_SOC_FINAL_HISTORY_RELEASE exactly_once": true,
+            "grid_suspend_exactly_once": true,
+            "coefficients_retired_before_grid": true,
+            "GSOC_final_retirement_exactly_once": true,
+            "stream_matches_actual_contraction": true,
+            "native_solved_generalized_eigenpair": true
+          }
+        },
+        "VNA_stream0_vs_stream2": {
+          "passed": true,
+          "absolute_energy_error_Ha": 0.0,
+          "force_error_meV_A": 5.142208957159446e-08,
+          "max_H": 6.515751480029586e-14,
+          "max_S": 0.0,
+          "max_DM": 2.226883770699989e-13,
+          "electron_trace_error": 2.546585164964199e-11,
+          "DM_Hermiticity": 8.185726402265558e-17,
+          "geometry_sha256": "712e9ba389442f4f2157edfa19c8d1db4aba93f2be77f70903a918c110ed42e9",
+          "structural_activation_checks": {
+            "candidate_complete": true,
+            "reference_complete": true,
+            "same_input": true,
+            "same_layout": true,
+            "selected_group": true,
+            "all_ranks_in_dedicated_cgroup": true,
+            "single_restart_step": true,
+            "identical_seed_bytes": true,
+            "policy_memory_matches": true,
+            "policy_stream_matches": true,
+            "policy_provider_gsoc": true,
+            "CPU_SOC_MEMORY_PROVIDER provider=gsocexactly_once": true,
+            "CPU_SOC_EARLY_HISTORY_RELEASE exactly_once": true,
+            "CPU_SOC_GRID_REBUILD exactly_once": true,
+            "CPU_SOC_FINAL_HISTORY_RELEASE exactly_once": true,
+            "grid_suspend_exactly_once": true,
+            "coefficients_retired_before_grid": true,
+            "GSOC_final_retirement_exactly_once": true,
+            "stream_matches_actual_contraction": true,
+            "new_guard_admitted_gsoc_without_localHS": true,
+            "generic_localHS_remains_disabled": true,
+            "generic_localOLP_remains_disabled": true,
+            "native_solved_generalized_eigenpair": true
+          }
+        }
+      },
+      "observed_off_to_stream2_reduction_percent": 32.149862156182806
+    },
+    "mote2_c3h": {
+      "group": "C3h",
+      "atoms": 9,
+      "scalar_AO": 156,
+      "electrons": 138,
+      "basis": {
+        "Mo": "Mo7.0-s3p2d1",
+        "Te": "Te7.0-s3p2d2"
+      },
+      "ranks": 8,
+      "threads": 1,
+      "category": "existing 9-atom synthetic untwisted periodic physical MoTe2 trilayer motif, smoke only, not the 1953-atom twisted production structure",
+      "source_structure": "/data/work/zy/software/2.mp_openmx/results/openmx_c3h_fix_20261117/smoke",
+      "reference_input": "/data/work/zy/software/2.mp_openmx/results/openmx_c3h_fix_20261117/smoke/inputs/C3h",
+      "input_mode": "User",
+      "cpu_ids": [
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46
+      ],
+      "checkpoint_case": "mote2_c3h",
+      "runs": {
+        "baseline_off": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/mote2_c3h/baseline_off_manual_corrected/soc",
+          "run_record_sha256": "cf36e48de0f839046ea507bbf64d35995922103f6fcc541d86789d040a27c7ab",
+          "peak_bytes": 1696841728,
+          "peak_GiB": 1.5803070068359375,
+          "wall_seconds": 9.513783527072519,
+          "native_seconds": 8.743,
+          "SCF_steps": 1,
+          "input_sha256": "f2ca9b0413c43d9f759be62abbc712b7e7c71218d8e90287739e3e32bb0e253f",
+          "binary_sha256": "53ef2332b03a0707704d0bbcfd5c897f1e4f21ead15714cacba0621022b4ee3f",
+          "solved_eigenpair_audit": [
+            {
+              "operator": "projected",
+              "sampled_bands": 8.0,
+              "residual_max": 3.089494051666e-14,
+              "residual_relative": 3.518116597428e-14,
+              "S_orth": 4.675217696727e-14,
+              "tolerance": 1e-08
+            }
+          ]
+        },
+        "candidate_v2_off": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/mote2_c3h/candidate_v2_off/soc",
+          "run_record_sha256": "38c33ef862f9d0699b0a3e27615e94284557edb18cdf083dd0d6cd4db6bcb396",
+          "peak_bytes": 1689620480,
+          "peak_GiB": 1.5735816955566406,
+          "wall_seconds": 9.513846232090145,
+          "native_seconds": 8.702,
+          "SCF_steps": 1,
+          "input_sha256": "f2ca9b0413c43d9f759be62abbc712b7e7c71218d8e90287739e3e32bb0e253f",
+          "binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417",
+          "solved_eigenpair_audit": [
+            {
+              "operator": "projected",
+              "sampled_bands": 8.0,
+              "residual_max": 3.089494051666e-14,
+              "residual_relative": 3.518116597428e-14,
+              "S_orth": 4.675217696727e-14,
+              "tolerance": 1e-08
+            }
+          ]
+        },
+        "candidate_v2_memory_stream0": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/mote2_c3h/candidate_v2_memory_stream0/soc",
+          "run_record_sha256": "f36a803e61ed24712e11073c092be96dfb53c0df6296b0f6b4be2c36534aed02",
+          "peak_bytes": 1599909888,
+          "peak_GiB": 1.4900321960449219,
+          "wall_seconds": 9.514851666986942,
+          "native_seconds": 8.75,
+          "SCF_steps": 1,
+          "input_sha256": "f2ca9b0413c43d9f759be62abbc712b7e7c71218d8e90287739e3e32bb0e253f",
+          "binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417",
+          "solved_eigenpair_audit": [
+            {
+              "operator": "projected",
+              "sampled_bands": 8.0,
+              "residual_max": 3.089494051666e-14,
+              "residual_relative": 3.518116597428e-14,
+              "S_orth": 4.675217696727e-14,
+              "tolerance": 1e-08
+            }
+          ]
+        },
+        "candidate_v2_memory_stream2": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/mote2_c3h/candidate_v2_memory_stream2/soc",
+          "run_record_sha256": "22ae84ea5d5d0658c70f277cd51f9f15ed22d8d42db3b32aeb059c947e0c3344",
+          "peak_bytes": 1258713088,
+          "peak_GiB": 1.1722679138183594,
+          "wall_seconds": 9.513951644301414,
+          "native_seconds": 9.017,
+          "SCF_steps": 1,
+          "input_sha256": "f2ca9b0413c43d9f759be62abbc712b7e7c71218d8e90287739e3e32bb0e253f",
+          "binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417",
+          "solved_eigenpair_audit": [
+            {
+              "operator": "projected",
+              "sampled_bands": 8.0,
+              "residual_max": 2.491156373722e-14,
+              "residual_relative": 2.894726451136e-14,
+              "S_orth": 2.33512147991e-14,
+              "tolerance": 1e-08
+            }
+          ]
+        }
+      },
+      "comparisons": {
+        "old_vs_candidate_off": {
+          "passed": true,
+          "absolute_energy_error_Ha": 0.0,
+          "force_error_meV_A": 0.0,
+          "max_H": 0.0,
+          "max_S": 0.0,
+          "max_DM": 0.0,
+          "electron_trace_error": 2.842170943040401e-14,
+          "DM_Hermiticity": 1.1102230246251565e-16,
+          "geometry_sha256": "a23077624817e318004fa947dd712c07021b35414a178a0baf9d027aa9c30889",
+          "structural_activation_checks": {
+            "candidate_complete": true,
+            "reference_complete": true,
+            "same_input": true,
+            "same_layout": true,
+            "selected_group": true,
+            "all_ranks_in_dedicated_cgroup": true,
+            "single_restart_step": true,
+            "identical_seed_bytes": true,
+            "policy_memory_matches": true,
+            "policy_stream_matches": true,
+            "no_memory_lifecycle_activation": true,
+            "no_VNA_stream": true,
+            "native_solved_generalized_eigenpair": true
+          },
+          "native_DM_EDM_audit": {
+            "passed": true,
+            "DM_max": 0.0,
+            "EDM_max": 0.0,
+            "S_max": 0.0,
+            "trace_identity_error": [
+              7.105427357601002e-13,
+              7.105427357601002e-13
+            ]
+          }
+        },
+        "lifecycle_off_vs_on_stream0": {
+          "passed": true,
+          "absolute_energy_error_Ha": 0.0,
+          "force_error_meV_A": 0.0,
+          "max_H": 0.0,
+          "max_S": 0.0,
+          "max_DM": 0.0,
+          "electron_trace_error": 2.842170943040401e-14,
+          "DM_Hermiticity": 1.1102230246251565e-16,
+          "geometry_sha256": "a23077624817e318004fa947dd712c07021b35414a178a0baf9d027aa9c30889",
+          "structural_activation_checks": {
+            "candidate_complete": true,
+            "reference_complete": true,
+            "same_input": true,
+            "same_layout": true,
+            "selected_group": true,
+            "all_ranks_in_dedicated_cgroup": true,
+            "single_restart_step": true,
+            "identical_seed_bytes": true,
+            "policy_memory_matches": true,
+            "policy_stream_matches": true,
+            "policy_provider_gsoc": true,
+            "CPU_SOC_MEMORY_PROVIDER provider=gsocexactly_once": true,
+            "CPU_SOC_EARLY_HISTORY_RELEASE exactly_once": true,
+            "CPU_SOC_GRID_REBUILD exactly_once": true,
+            "CPU_SOC_FINAL_HISTORY_RELEASE exactly_once": true,
+            "grid_suspend_exactly_once": true,
+            "coefficients_retired_before_grid": true,
+            "GSOC_final_retirement_exactly_once": true,
+            "stream_matches_actual_contraction": true,
+            "native_solved_generalized_eigenpair": true
+          },
+          "native_DM_EDM_audit": {
+            "passed": true,
+            "DM_max": 0.0,
+            "EDM_max": 0.0,
+            "S_max": 0.0,
+            "trace_identity_error": [
+              7.105427357601002e-13,
+              7.105427357601002e-13
+            ]
+          }
+        },
+        "VNA_stream0_vs_stream2": {
+          "passed": true,
+          "absolute_energy_error_Ha": 0.0,
+          "force_error_meV_A": 0.0,
+          "max_H": 1.5593986673234812e-15,
+          "max_S": 0.0,
+          "max_DM": 6.5503158452884236e-15,
+          "electron_trace_error": 1.1368683772161603e-13,
+          "DM_Hermiticity": 1.6653345369377348e-16,
+          "geometry_sha256": "a23077624817e318004fa947dd712c07021b35414a178a0baf9d027aa9c30889",
+          "structural_activation_checks": {
+            "candidate_complete": true,
+            "reference_complete": true,
+            "same_input": true,
+            "same_layout": true,
+            "selected_group": true,
+            "all_ranks_in_dedicated_cgroup": true,
+            "single_restart_step": true,
+            "identical_seed_bytes": true,
+            "policy_memory_matches": true,
+            "policy_stream_matches": true,
+            "policy_provider_gsoc": true,
+            "CPU_SOC_MEMORY_PROVIDER provider=gsocexactly_once": true,
+            "CPU_SOC_EARLY_HISTORY_RELEASE exactly_once": true,
+            "CPU_SOC_GRID_REBUILD exactly_once": true,
+            "CPU_SOC_FINAL_HISTORY_RELEASE exactly_once": true,
+            "grid_suspend_exactly_once": true,
+            "coefficients_retired_before_grid": true,
+            "GSOC_final_retirement_exactly_once": true,
+            "stream_matches_actual_contraction": true,
+            "new_guard_admitted_gsoc_without_localHS": true,
+            "generic_localHS_remains_disabled": true,
+            "generic_localOLP_remains_disabled": true,
+            "native_solved_generalized_eigenpair": true
+          },
+          "native_DM_EDM_audit": {
+            "passed": true,
+            "DM_max": 6.5503158452884236e-15,
+            "EDM_max": 4.884981308350689e-15,
+            "S_max": 0.0,
+            "trace_identity_error": [
+              7.105427357601002e-13,
+              7.958078640513122e-13
+            ]
+          }
+        }
+      },
+      "observed_off_to_stream2_reduction_percent": 25.503206021745196
+    },
+    "mote2_c3_legacy": {
+      "group": "C3",
+      "atoms": 9,
+      "scalar_AO": 156,
+      "electrons": 138,
+      "basis": {
+        "Mo": "Mo7.0-s3p2d1",
+        "Te": "Te7.0-s3p2d2"
+      },
+      "ranks": 8,
+      "threads": 1,
+      "category": "existing 9-atom synthetic untwisted periodic physical MoTe2 trilayer motif, smoke only, not the 1953-atom twisted production structure",
+      "source_structure": "/data/work/zy/software/2.mp_openmx/results/openmx_c3h_fix_20261117/smoke",
+      "reference_input": "/data/work/zy/software/2.mp_openmx/results/openmx_c3h_fix_20261117/smoke/inputs/C3",
+      "input_mode": "User",
+      "cpu_ids": [
+        32,
+        34,
+        36,
+        38,
+        40,
+        42,
+        44,
+        46
+      ],
+      "checkpoint_case": "mote2_c3h",
+      "runs": {
+        "baseline_off": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/mote2_c3_legacy/baseline_off/soc",
+          "run_record_sha256": "078f9f244c9f12dd8ccb7c14a0a0cf2fcf8861f3a53c50deb5c35570ed549b16",
+          "peak_bytes": 1618452480,
+          "peak_GiB": 1.5073013305664062,
+          "wall_seconds": 10.015660176984966,
+          "native_seconds": 9.203,
+          "SCF_steps": 1,
+          "input_sha256": "23bc4507e0fba1c0c58bca0e8e92c3a180d948f3be3e21f863f45d64a08c33f5",
+          "binary_sha256": "53ef2332b03a0707704d0bbcfd5c897f1e4f21ead15714cacba0621022b4ee3f",
+          "solved_eigenpair_audit": []
+        },
+        "candidate_v2_off": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/mote2_c3_legacy/candidate_v2_off/soc",
+          "run_record_sha256": "f41d246037c7019ade3e1ab7fc49a2c6e820e152f048fe82e7893960c9f46e9c",
+          "peak_bytes": 1618288640,
+          "peak_GiB": 1.5071487426757812,
+          "wall_seconds": 10.015777011867613,
+          "native_seconds": 9.267,
+          "SCF_steps": 1,
+          "input_sha256": "23bc4507e0fba1c0c58bca0e8e92c3a180d948f3be3e21f863f45d64a08c33f5",
+          "binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417",
+          "solved_eigenpair_audit": []
+        },
+        "baseline_legacy_auto": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/mote2_c3_legacy/baseline_legacy_auto/soc",
+          "run_record_sha256": "516fbb3200d5560a254c5c5a154cb1a6278b1d7a3d50b49cee525922158d2a04",
+          "peak_bytes": 1190477824,
+          "peak_GiB": 1.1087188720703125,
+          "wall_seconds": 10.012266797944903,
+          "native_seconds": 9.457,
+          "SCF_steps": 1,
+          "input_sha256": "23bc4507e0fba1c0c58bca0e8e92c3a180d948f3be3e21f863f45d64a08c33f5",
+          "binary_sha256": "53ef2332b03a0707704d0bbcfd5c897f1e4f21ead15714cacba0621022b4ee3f",
+          "solved_eigenpair_audit": []
+        },
+        "candidate_v2_legacy_auto": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/mote2_c3_legacy/candidate_v2_legacy_auto/soc",
+          "run_record_sha256": "3535264a23601b8286fc074f93e9797224494784f42a33ea18508d3c58f02a69",
+          "peak_bytes": 1183911936,
+          "peak_GiB": 1.1026039123535156,
+          "wall_seconds": 10.0147614357993,
+          "native_seconds": 9.51,
+          "SCF_steps": 1,
+          "input_sha256": "23bc4507e0fba1c0c58bca0e8e92c3a180d948f3be3e21f863f45d64a08c33f5",
+          "binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417",
+          "solved_eigenpair_audit": []
+        }
+      },
+      "comparisons": {
+        "old_vs_candidate_off": {
+          "passed": true,
+          "absolute_energy_error_Ha": 0.0,
+          "force_error_meV_A": 0.0,
+          "max_H": 0.0,
+          "max_S": 0.0,
+          "max_DM": 0.0,
+          "electron_trace_error": 5.115907697472721e-13,
+          "DM_Hermiticity": 1.6653345369377348e-16,
+          "geometry_sha256": "a23077624817e318004fa947dd712c07021b35414a178a0baf9d027aa9c30889",
+          "structural_activation_checks": {
+            "candidate_complete": true,
+            "reference_complete": true,
+            "same_input": true,
+            "same_layout": true,
+            "selected_group": true,
+            "all_ranks_in_dedicated_cgroup": true,
+            "single_restart_step": true,
+            "identical_seed_bytes": true,
+            "policy_memory_matches": true,
+            "policy_stream_matches": true,
+            "no_memory_lifecycle_activation": true,
+            "no_VNA_stream": true,
+            "legacy_C3_route_preserved": true
+          }
+        },
+        "old_vs_candidate_legacy_auto_memory_stream2": {
+          "passed": true,
+          "absolute_energy_error_Ha": 1.0231815394945443e-12,
+          "force_error_meV_A": 0.0,
+          "max_H": 2.862971361719535e-15,
+          "max_S": 0.0,
+          "max_DM": 1.1834283553113778e-14,
+          "electron_trace_error": 5.115907697472721e-13,
+          "DM_Hermiticity": 1.1102230246251565e-16,
+          "geometry_sha256": "a23077624817e318004fa947dd712c07021b35414a178a0baf9d027aa9c30889",
+          "structural_activation_checks": {
+            "baseline/complete": true,
+            "baseline/single_C2N_step": true,
+            "baseline/automatic_memory_policy": true,
+            "baseline/legacy_C3_route": true,
+            "baseline/provider_c3_environment": true,
+            "baseline/provider_c3_native_compact": true,
+            "baseline/native_C3_operator": true,
+            "baseline/actual_stream2_once": true,
+            "baseline/early_history_once": true,
+            "baseline/final_history_once": true,
+            "baseline/grid_suspend_once": true,
+            "baseline/grid_rebuild_once": true,
+            "baseline/all_ranks_isolated_cgroup": true,
+            "candidate/complete": true,
+            "candidate/single_C2N_step": true,
+            "candidate/automatic_memory_policy": true,
+            "candidate/legacy_C3_route": true,
+            "candidate/provider_c3_environment": true,
+            "candidate/provider_c3_native_compact": true,
+            "candidate/native_C3_operator": true,
+            "candidate/actual_stream2_once": true,
+            "candidate/early_history_once": true,
+            "candidate/final_history_once": true,
+            "candidate/grid_suspend_once": true,
+            "candidate/grid_rebuild_once": true,
+            "candidate/all_ranks_isolated_cgroup": true,
+            "candidate/candidate_provider_marker_once": true,
+            "candidate/candidate_policy_provider_c3": true,
+            "candidate/candidate_early_EDM_retirement": true,
+            "same_input": true,
+            "same_layout": true,
+            "same_probe_setting": true,
+            "no_manual_memory_stream_override": true,
+            "same_checkpoint_bytes": true
+          }
+        }
+      }
+    }
+  },
+  "fresh_NSOC": {
+    "hgi2_d2": {
+      "comparison": {
+        "passed": true,
+        "absolute_energy_error_Ha": 4.3655745685100555e-11,
+        "force_error_meV_A": 0.0,
+        "max_H": 1.199648019811761e-14,
+        "max_S": 4.440892098500626e-16,
+        "max_DM": 1.1068012825687923e-13,
+        "electron_trace_error": 3.5925040720030665e-11,
+        "DM_Hermiticity": 5.551115123125783e-17,
+        "geometry_sha256": "712e9ba389442f4f2157edfa19c8d1db4aba93f2be77f70903a918c110ed42e9",
+        "structural_activation_checks": {
+          "candidate_complete": true,
+          "reference_complete": true,
+          "same_input": true,
+          "same_layout": true,
+          "selected_group": true,
+          "all_ranks_in_dedicated_cgroup": true,
+          "both_NSOC_converged": true,
+          "same_SCF_iterations": true
+        }
+      },
+      "runs": {
+        "baseline": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/hgi2_d2/baseline_checkpoint_basename/nsoc",
+          "SCF_steps": 34,
+          "input_sha256": "b9505082329c0f19b512b427482344a2f548350f08e7c2a81dd389cf29eeb46c",
+          "binary_sha256": "53ef2332b03a0707704d0bbcfd5c897f1e4f21ead15714cacba0621022b4ee3f"
+        },
+        "candidate": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/hgi2_d2/candidate_v2_fresh/nsoc",
+          "SCF_steps": 34,
+          "input_sha256": "b9505082329c0f19b512b427482344a2f548350f08e7c2a81dd389cf29eeb46c",
+          "binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417"
+        }
+      }
+    },
+    "mote2_c3h": {
+      "comparison": {
+        "passed": true,
+        "absolute_energy_error_Ha": 0.0,
+        "force_error_meV_A": 5.142235718079737e-08,
+        "max_H": 1.5827339439056232e-12,
+        "max_S": 4.440892098500626e-16,
+        "max_DM": 3.4572344986827375e-13,
+        "electron_trace_error": 9.094947017729282e-13,
+        "DM_Hermiticity": 5.551115123125783e-17,
+        "geometry_sha256": "a23077624817e318004fa947dd712c07021b35414a178a0baf9d027aa9c30889",
+        "structural_activation_checks": {
+          "candidate_complete": true,
+          "reference_complete": true,
+          "same_input": true,
+          "same_layout": true,
+          "selected_group": true,
+          "all_ranks_in_dedicated_cgroup": true,
+          "both_NSOC_converged": true,
+          "same_SCF_iterations": true
+        }
+      },
+      "runs": {
+        "baseline": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/mote2_c3h/baseline_checkpoint_basename/nsoc",
+          "SCF_steps": 30,
+          "input_sha256": "55bd63087eb39a3dd51e75964271435bdb5c3074b18057dce731a34b8705f0b2",
+          "binary_sha256": "53ef2332b03a0707704d0bbcfd5c897f1e4f21ead15714cacba0621022b4ee3f"
+        },
+        "candidate": {
+          "directory": "/data/work/zy/software/2.mp_openmx/results/gsoc_mirror_memory_20261120_0450/native/runs/mote2_c3h/candidate_v2_fresh/nsoc",
+          "SCF_steps": 30,
+          "input_sha256": "55bd63087eb39a3dd51e75964271435bdb5c3074b18057dce731a34b8705f0b2",
+          "binary_sha256": "00a8988d47d5f48f220ae65f8f5ac293ccbd98ed40b1e76995d7b725b873b417"
+        }
+      }
+    }
+  },
+  "excluded_attempts": [
+    "Initial basename-incompatible absolute native argv: stock writer failure after SCF; no successful finish/H/S.",
+    "Initial tiny manual audit with explicit Symmetry off cleared selectors and was rejected as an unintended raw run.",
+    "Pre-fix 0b9bc11e streaming VNA allocation rejected LOCAL_HS=0; fixed in 619b24eb, without forcing LOCAL_HS.",
+    "Earlier candidate_* (non-v2) runs are retained separately and excluded from final-source measurements."
+  ],
+  "legacy_default_automatic": {
+    "passed": true,
+    "absolute_energy_error_Ha": 1.0231815394945443e-12,
+    "force_error_meV_A": 0.0,
+    "max_H": 2.862971361719535e-15,
+    "max_S": 0.0,
+    "max_DM": 1.1834283553113778e-14,
+    "electron_trace_error": 5.115907697472721e-13,
+    "DM_Hermiticity": 1.1102230246251565e-16,
+    "geometry_sha256": "a23077624817e318004fa947dd712c07021b35414a178a0baf9d027aa9c30889",
+    "structural_activation_checks": {
+      "baseline/complete": true,
+      "baseline/single_C2N_step": true,
+      "baseline/automatic_memory_policy": true,
+      "baseline/legacy_C3_route": true,
+      "baseline/provider_c3_environment": true,
+      "baseline/provider_c3_native_compact": true,
+      "baseline/native_C3_operator": true,
+      "baseline/actual_stream2_once": true,
+      "baseline/early_history_once": true,
+      "baseline/final_history_once": true,
+      "baseline/grid_suspend_once": true,
+      "baseline/grid_rebuild_once": true,
+      "baseline/all_ranks_isolated_cgroup": true,
+      "candidate/complete": true,
+      "candidate/single_C2N_step": true,
+      "candidate/automatic_memory_policy": true,
+      "candidate/legacy_C3_route": true,
+      "candidate/provider_c3_environment": true,
+      "candidate/provider_c3_native_compact": true,
+      "candidate/native_C3_operator": true,
+      "candidate/actual_stream2_once": true,
+      "candidate/early_history_once": true,
+      "candidate/final_history_once": true,
+      "candidate/grid_suspend_once": true,
+      "candidate/grid_rebuild_once": true,
+      "candidate/all_ranks_isolated_cgroup": true,
+      "candidate/candidate_provider_marker_once": true,
+      "candidate/candidate_policy_provider_c3": true,
+      "candidate/candidate_early_EDM_retirement": true,
+      "same_input": true,
+      "same_layout": true,
+      "same_probe_setting": true,
+      "no_manual_memory_stream_override": true,
+      "same_checkpoint_bytes": true
+    },
+    "activation_observed": {
+      "baseline": {
+        "policy": {
+          "enabled": true,
+          "selection": "automatic",
+          "stream_mode": 2,
+          "reason": "validated fixed one-step C3/D3 SOC memory lifetime"
+        },
+        "route": "legacy",
+        "native_provider_evidence": "CPU_SOC_COMPACT + PROJECTED_C3_GAMMA + GSOC=0 (baseline predates explicit provider marker)",
+        "lifecycle_lines": [
+          "[CPU_GRID_SUSPEND] epoch=1 canonical_attempted_bytes=41279488 canonical_removed_bytes=41279488 replica_attempted_bytes=0 replica_removed_bytes=0 windows=1 failed_windows=0 errno_max=0 result=removed method=MADV_REMOVE virtual_capacity_retained=1 native_rebuild_required=1",
+          "CPU_SOC_EARLY_HISTORY_RELEASE local_rows=28248 current_DM_iDM_and_residual2_retained=1 H_S_retained=1",
+          "CPU_SOC_GRID_REBUILD critical_seconds=0.024709721 exact_native_orbitals=1 coefficients_retained_for_EDM=1 retired_mixing_rows=15408",
+          "CPU_SOC_FINAL_HISTORY_RELEASE local_rows=0 current_DM_iDM_EDM_HS_retained=1",
+          "CPU_VNA_FORCE_STREAM mode=2 pairs=553 derivative_components_resident=private_pair gradient_publish=0 critical_seconds=1.559379099"
+        ]
+      },
+      "candidate": {
+        "policy": {
+          "enabled": true,
+          "selection": "automatic",
+          "stream_mode": 2,
+          "reason": "validated fixed one-step compact SOC memory lifetime (c3 provider)",
+          "eligible": true,
+          "coefficient_provider": "c3"
+        },
+        "route": "legacy",
+        "native_provider_evidence": "CPU_SOC_MEMORY_PROVIDER provider=c3; compact native C3 operator",
+        "lifecycle_lines": [
+          "CPU_SOC_MEMORY_PROVIDER provider=c3 early_EDM=1 grid_suspend_rebuild=1 history_retirement=1 native_HS_DM_EDM_export_retained=1",
+          "[CPU_GRID_SUSPEND] epoch=1 canonical_attempted_bytes=41279488 canonical_removed_bytes=41279488 replica_attempted_bytes=0 replica_removed_bytes=0 windows=1 failed_windows=0 errno_max=0 result=removed method=MADV_REMOVE virtual_capacity_retained=1 native_rebuild_required=1",
+          "CPU_SOC_EARLY_HISTORY_RELEASE local_rows=28248 current_DM_iDM_and_residual2_retained=1 H_S_retained=1",
+          "CPU_SOC_GRID_REBUILD critical_seconds=0.024805972 exact_native_orbitals=1 EDM_complete=1 coefficients_retired=1 retired_mixing_rows=15408",
+          "CPU_SOC_FINAL_HISTORY_RELEASE local_rows=0 current_DM_iDM_EDM_HS_retained=1",
+          "CPU_VNA_FORCE_STREAM mode=2 pairs=553 derivative_components_resident=private_pair gradient_publish=0 critical_seconds=1.554536386"
+        ]
+      }
+    }
+  },
+  "maxima": {
+    "absolute_energy_error_Ha": 4.3655745685100555e-11,
+    "max_H": 1.5827339439056232e-12,
+    "max_S": 4.440892098500626e-16,
+    "max_DM": 3.4572344986827375e-13,
+    "force_error_meV_A": 5.142235718079737e-08,
+    "electron_trace_error": 3.5925040720030665e-11,
+    "DM_Hermiticity": 1.6653345369377348e-16
+  },
+  "sampled_native_generalized_eigenpairs": {
+    "samples_per_invocation": 8,
+    "max_relative_residual": 3.518116597428e-14,
+    "max_S_orthogonality_error": 4.675217696727e-14
+  },
+  "tiny_DM_EDM": {
+    "tiny_DM_max": 6.5503158452884236e-15,
+    "tiny_EDM_max": 4.884981308350689e-15,
+    "tiny_max_trace_identity_error": 7.958078640513122e-13
+  }
+}
