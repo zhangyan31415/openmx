@@ -374,9 +374,13 @@ class ExportPolicyContracts(unittest.TestCase):
     def test_general_soc_does_not_claim_symmetrized_export(self):
         with self.assertRaisesRegex(ValueError,'generic|GSOC|raw'):
             wf.validate_profile('soc',self.profile(OPENMX_CPU_GSOC='1',OPENMX_CPU_GSOC_BASIS='/x/basis'),{'soc_export_policy':'symmetrize'})
-    def test_legacy_c3_cannot_enable_d3_time_reversal(self):
+    def test_legacy_c3_allows_tr_without_real_solver(self):
         env={'OPENMX_CPU_C3':'3','OPENMX_CPU_D3':'0','OPENMX_CPU_C3_BASIS':'/x/basis','OPENMX_CPU_SOC_NATIVE_GROUP':'C3','OPENMX_CPU_SOC_NATIVE_MAP':'/x/map','OPENMX_CPU_SOC_TR':'1'}
-        with self.assertRaisesRegex(ValueError,'D3|C3|native'):
+        wf.validate_profile('soc',self.profile(**env),{'soc_export_policy':'symmetrize'})
+        with self.assertRaisesRegex(ValueError,'D3|REAL'):
+            wf.validate_profile('soc',self.profile(**env, OPENMX_CPU_SOC_REAL='1'),{'soc_export_policy':'symmetrize'})
+        del env['OPENMX_CPU_SOC_NATIVE_MAP']
+        with self.assertRaisesRegex(ValueError,'map'):
             wf.validate_profile('soc',self.profile(**env),{'soc_export_policy':'symmetrize'})
     def test_d3_time_reversal_requires_native_map(self):
         env={'OPENMX_CPU_C3':'3','OPENMX_CPU_D3':'1','OPENMX_CPU_C3_BASIS':'/x/basis','OPENMX_CPU_SOC_TR':'1','OPENMX_CPU_SOC_REAL':'1'}

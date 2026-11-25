@@ -131,8 +131,7 @@ void Input_std(char *file) {
            !cpu_input_env_equal("OPENMX_CPU_D3",selected&&!strcmp(selected,"D3")?"1":"0") ||
            !map || map[0]!='/' || !(f=fopen(map,"rb")))bad=1;
         if(f)fclose(f);
-        if(selected&&!strcmp(selected,"C3") &&
-           (cpu_input_env_equal("OPENMX_CPU_SOC_TR","1")||cpu_input_env_equal("OPENMX_CPU_SOC_REAL","1")))bad=1;
+        if(selected&&!strcmp(selected,"C3") && cpu_input_env_equal("OPENMX_CPU_SOC_REAL","1"))bad=1;
       }
       if(!soc){
         const char *rs=getenv("OPENMX_CPU_REALSPACE_D3");

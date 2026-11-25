@@ -14,21 +14,22 @@ CPU 实现在 `develop` 分支。
 **17.81 小时降到 1.24 小时**（加速 **14.32 倍**），峰值内存从
 **2,206 GiB 降到 218 GiB**（减少 **90.1%**）。
 
-![OpenMX 性能对照：七个材料和对称性系列的总耗时（h）与峰值内存（GiB）随原子数变化](cpu/docs/benchmarks/bigmem_20261119/scaling.svg)
+![OpenMX 性能对照：七个材料和对称性系列的总耗时（h）与峰值内存（GiB）随原子数变化](cpu/docs/benchmarks/bigmem_20261125/scaling.svg)
 
-图中包含 **50 组配对实测**，覆盖五种材料、七个材料／堆垛／对称性组合。
-每对使用相同结构、基组和节点，统一采用 **128 MPI × 1 线程、150 Ry、
-SCF 阈值 10⁻⁶ Ha**。总耗时包括 Γ 点非磁 NSOC 收敛和从各自
-NSOC 检查点启动的一步 SOC，峰值内存取两个阶段的较大值。50 组结果与原版
-OpenMX 的总能偏差均在 **0.068 meV/原子**以内（中位数 **0.8 µeV/原子**）。
+主图包含 **61 组同节点配对实测**，覆盖五种材料、七个材料／堆垛／对称性系列。
+连线连接已测尺寸，菱形标出做过 C₃ 坐标平均的两个 BiTeI 结构。完整数据还包含三组扩胞测试。
 
-[逐尺寸及分阶段数据（CSV）](cpu/docs/benchmarks/bigmem_20261119/paired.csv) ·
-[计算配置和测量口径](cpu/docs/benchmarks/bigmem_20261119/README.md) ·
+每对使用相同结构和 PAO 基组，采用 **128 MPI × 1 线程、150 Ry、SCF 阈值
+10⁻⁶ Ha**。总耗时包括 Γ 点非磁 NSOC 收敛和一步 SOC，峰值内存取两个阶段的
+较大值。CSV 记录逐阶段实测值和各点采用的程序版本。
+
+[逐尺寸及分阶段数据（CSV）](cpu/docs/benchmarks/bigmem_20261125/paired.csv) ·
+[完整数据与测量口径](cpu/docs/benchmarks/bigmem_20261125/README.md) ·
 [此前的 64 进程测试](cpu/docs/benchmarks/regular256_20261110/README.md)
 
 ## 25 种材料的历史规模测试
 
-此前 bigmem 批次覆盖 **25 种材料、127 组结构，最小到 3.89°**。图中展示通过当时能量门限的 122 组结构（24 种材料）；WTe₂ 的 5 组未通过，原数据保留。这批使用**早期专用优化版**，统一 128 MPI × 1，每对原版／优化版在同一节点完成，与上面的 50 组测试分开呈现。
+此前 bigmem 批次覆盖 **25 种材料、127 组结构，最小到 3.89°**。图中展示通过当时能量门限的 122 组结构（24 种材料）；WTe₂ 的 5 组未通过，原数据保留。这批使用**早期专用优化版**，统一 128 MPI × 1，每对原版／优化版在同一节点完成，早于上面的测试批次。
 
 ![历史测试：原子数与加速比](cpu/docs/benchmarks/bigmem_historical_20261022/historical_speedup_scaling.svg)
 
@@ -184,10 +185,10 @@ Band.ReferenceEnergy  Fermi
 
 - 支持 `C2/C3/C4/C6`、`D2/D3/D4/D6`、反演 `Ci`、镜面 `Cs`，以及旋转与镜面联合群 `C2h/C3h/D2h/D3h`。水平镜面实际参与对称基构造和 H/S 投影；输入设置见[对称性说明](cpu/docs/INPUT_SYMMETRY.zh-CN.md)。
 - 对称投影会使离散算子对称化并改变 SCF 轨迹；用于新材料体系或力敏感任务时，建议核对能量与受力精度。
-- 上文 50 组性能数据覆盖 5 种材料、150–3,786 原子，对应数据页记录的源码快照。原生正确性回归另行比较匹配的 H/S、密度与受力，不与计时测量混在一起。
+- 上文 61 组直接转角配对覆盖 5 种材料、150–3,786 原子。计时和峰值内存的版本及测量口径见数据页。
 - 本次统一内存／镜面群更新通过 308 项单元测试（1 项外部 H/S 样本测试跳过），以及 11 组 SOC、2 组从头 NSOC 配对回归。原生算例覆盖 HgI₂ D2/C2、九原子 MoTe₂ C3h 测试结构及旧 C3 路径；见[验收结果与实测内存](cpu/docs/benchmarks/gsoc_mirror_20261120/README.md)。
 
-[统一 SOC 内存与镜面群](cpu/docs/GSOC_MIRROR_MEMORY.md) · [128 进程加速与内存基准](cpu/docs/benchmarks/bigmem_20261119/README.md) · [原生开关验收](cpu/docs/NATIVE_SYMMETRY_VALIDATION_20261106.md) · [数值验收标准](cpu/docs/ACCEPTANCE.zh-CN.md)
+[统一 SOC 内存与镜面群](cpu/docs/GSOC_MIRROR_MEMORY.md) · [128 进程加速与内存基准](cpu/docs/benchmarks/bigmem_20261125/README.md) · [原生开关验收](cpu/docs/NATIVE_SYMMETRY_VALIDATION_20261106.md) · [数值验收标准](cpu/docs/ACCEPTANCE.zh-CN.md)
 
 ## 代码目录与来源
 

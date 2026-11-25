@@ -94,6 +94,12 @@ void CpuC3_AntiunitaryConfigure(int tr,int real){
 }
 int CpuC3_AntiunitaryReal(void){return AU.real;}
 int CpuC3_AntiunitaryTR(void){return AU.tr;}
+/* Legacy C3 uses conjugate rotation phases in sectors 0/1. D3 instead
+ * identifies 0/1 by its unitary C2, and pairs the two split -1 sectors by T. */
+static int tr_source(void){return B.d3 ? 2 : 0;}
+static int tr_target(void){return B.d3 ? 3 : 1;}
+static int tr_partner(int k){return AU.tr && k==tr_target();}
+static int aliased_sector(int k){return (B.d3&&k==1)||tr_partner(k);}
 static void au_record_state_sectors(const int*inverse,int one_based){
  if(!AU.check)return;free(AU.sector_by_state);AU.sector_by_state=mem(B.ns,sizeof(int));
  for(int k=0;k<B.nsec;k++){
@@ -151,10 +157,21 @@ static double au_column_t_error(int source,int target,int sign){
 }
 static void antiunitary_prepare(void){
  if(!AU.tr)return;if(AU.prepared)die("repeated antiunitary basis transform");
- if(!B.d3||B.mode!=3||B.nsym!=4)die("antiunitary supports projected D3 only");
- int m=B.sz[0],r=B.sz[2];int*bp=mem(m,sizeof(int)),*tp=mem(r,sizeof(int));dcomplex*ba=mem(m,sizeof(dcomplex)),*ta=mem(r,sizeof(dcomplex));
- au_monomial(0,1,-1,bp,ba);au_monomial(2,3,1,tp,ta);
- for(int j=0;j<m;j++)if(bp[bp[j]]!=j||hypot(ba[j].r-ba[bp[j]].r,ba[j].i-ba[bp[j]].i)>1e-11)die("C2T map is not a symmetric involution");
+ if(B.mode!=3||(AU.real&&!B.d3))die("antiunitary requires projected sectors and REAL requires D3");
+ int source=tr_source(),target=tr_target(),r=B.sz[source],source_ofs=0,target_ofs=0;
+ if(B.sz[target]!=r)die("TR partner sector sizes differ");
+ for(int k=0;k<target;k++){
+  target_ofs+=B.sz[k];
+  if(k<source)source_ofs+=B.sz[k];
+ }
+ int m=B.sz[0],*bp=NULL,*tp=mem(r,sizeof(int));
+ dcomplex *ba=NULL,*ta=mem(r,sizeof(dcomplex));
+ au_monomial(source,target,1,tp,ta);
+ if(AU.real){
+  bp=mem(m,sizeof(int));ba=mem(m,sizeof(dcomplex));
+  au_monomial(0,1,-1,bp,ba);
+  for(int j=0;j<m;j++)if(bp[bp[j]]!=j||hypot(ba[j].r-ba[bp[j]].r,ba[j].i-ba[bp[j]].i)>1e-11)die("C2T map is not a symmetric involution");
+ }
  int maxcol=0;for(int j=0;j<B.ns;j++){int n=(int)(B.cp[j+1]-B.cp[j]);if(n>maxcol)maxcol=n;}
  if(B.nnz>INT_MAX/2||maxcol>INT_MAX/2)die("antiunitary sparse gauge overflow");
  int64_t*cp=mem(B.ns+1,sizeof(int64_t));int*ri=mem((size_t)B.nnz*2,sizeof(int));dcomplex*cv=mem((size_t)B.nnz*2,sizeof(dcomplex));
@@ -169,7 +186,9 @@ static void antiunitary_prepare(void){
     if(j==low){weights[0]=weights[1]=zz(phase.r/sqrt(2.),phase.i/sqrt(2.));if(!sec)paired++;}
     else{weights[0]=zz(-phase.i/sqrt(2.),phase.r/sqrt(2.));weights[1]=zz(-weights[0].r,-weights[0].i);}
    }
-  }else if(col>=2*m+r){int j=col-(2*m+r);cols[0]=2*m+r+tp[j];weights[0]=ta[j];}
+  }else if(col>=target_ofs&&col<target_ofs+r){
+   int j=col-target_ofs;cols[0]=target_ofs+tp[j];weights[0]=ta[j];
+  }
   int used=0;cp[col]=nnz;
   for(int c=0;c<nc;c++)for(int64_t a=B.cp[cols[c]];a<B.cp[cols[c]+1];a++){
    int row=B.ri[a],q=0;while(q<used&&rows[q]!=row)q++;
@@ -178,7 +197,7 @@ static void antiunitary_prepare(void){
   for(int q=0;q<used;q++){ri[nnz]=rows[q];cv[nnz++]=vals[q];}
  }
  cp[B.ns]=nnz;free(rows);free(vals);free(B.cp);free(B.ri);free(B.cv);B.cp=cp;B.ri=ri;B.cv=cv;B.nnz=nnz;au_rebuild_rows();
- double leakage=0.;for(int j=0;j<r;j++){double err=au_column_t_error(2*m+j,2*m+r+j,1);if(err>leakage)leakage=err;}
+ double leakage=0.;for(int j=0;j<r;j++){double err=au_column_t_error(source_ofs+j,target_ofs+j,1);if(err>leakage)leakage=err;}
  if(AU.real)for(int j=0;j<m;j++){double err=au_column_t_error(j,m+j,-1);if(err>leakage)leakage=err;}
  if(!isfinite(leakage)||leakage>1e-11)die("antiunitary sparse gauge has physical-sector leakage");
  free(bp);free(tp);free(ba);free(ta);AU.prepared=1;
@@ -190,7 +209,7 @@ static void c3_layout(int mode){
  B.nsec=mode==3?B.nsym:1;B.sfsize=0;int ofs=0;
  for(int k=0;k<B.nsec;k++){
   Sector*t=B.sec+k;t->n=mode==3?B.sz[k]:B.ns;t->ofs=mode==3?ofs:0;ofs+=t->n;t->nb=nblk2;while(t->nb>1&&(t->nb*np_rows2>t->n||t->nb*np_cols2>t->n))t->nb/=2;
-  t->nr=numroc_(&t->n,&t->nb,&my_prow2,&zero,&np_rows2);t->nc=numroc_(&t->n,&t->nb,&my_pcol2,&zero,&np_cols2);t->soff=B.sfsize;if(!(B.d3&&mode==3&&(k==1||(AU.tr&&k==3))))B.sfsize+=(size_t)t->nr*t->nc;
+  t->nr=numroc_(&t->n,&t->nb,&my_prow2,&zero,&np_rows2);t->nc=numroc_(&t->n,&t->nb,&my_pcol2,&zero,&np_cols2);t->soff=B.sfsize;if(mode!=3||!aliased_sector(k))B.sfsize+=(size_t)t->nr*t->nc;
   int ld=t->nr?t->nr:1;descinit_(t->desc,&t->n,&t->n,&t->nb,&t->nb,&zero,&zero,&ictxt1_2,&ld,&info);if(info)die("descriptor initialization");
  }
  if(B.sfsize>(size_t)na_rows2*na_cols2)die("existing S buffer too small");geometry();
@@ -362,12 +381,12 @@ int CpuC3_CompactEnabled(void){
  return 1;
 }
 void CpuC3_CompactRelease(void){
- for(int k=0;k<4;k++){free(C.rowptr[k]);free(C.column[k]);free(C.value[k]);if(!(B.d3&&(k==1||(AU.tr&&k==3)))){free(C.q[k]);free(C.qr[k]);}}
+ for(int k=0;k<4;k++){free(C.rowptr[k]);free(C.column[k]);free(C.value[k]);if(!aliased_sector(k)){free(C.q[k]);free(C.qr[k]);}}
  free(C.logical_sector);free(C.logical_band);free(C.sorted);memset(&C,0,sizeof(C));
 }
 int CpuC3_CompactLocalBands(void){if(!C.ready)die("compact coefficients requested before solve or after retirement");return C.local_bands;}
 size_t CpuC3_CompactBytes(void){
- size_t n=0;for(int k=0;k<B.nsec;k++)if(!(B.d3&&(k==1||(AU.tr&&k==3)))){if(C.q[k])n+=(size_t)C.count[k]*B.sec[k].n*sizeof(dcomplex);if(C.qr[k])n+=(size_t)C.count[k]*B.sec[k].n*sizeof(double);}
+ size_t n=0;for(int k=0;k<B.nsec;k++)if(!aliased_sector(k)){if(C.q[k])n+=(size_t)C.count[k]*B.sec[k].n*sizeof(dcomplex);if(C.qr[k])n+=(size_t)C.count[k]*B.sec[k].n*sizeof(double);}
  return n;
 }
 int CpuC3_CompactSortedBand(int local){return C.ready&&local>=0&&local<C.local_bands?C.sorted[local]:-1;}
@@ -392,14 +411,15 @@ int CpuC3_CompactPack(int row0,int rows,int band0,int bands,void*out,int ld){
  if(!out||(size_t)ld>SIZE_MAX/sizeof(dcomplex)/(size_t)bands)return -1;
  dcomplex*dest=(dcomplex*)out;
  for(int b=0;b<bands;b++){
-  int at=band0+b,k=C.logical_sector[at],src=(B.d3&&k==1)?0:(AU.tr&&k==3?2:k);
+  int at=band0+b,k=C.logical_sector[at],conjugate=tr_partner(k);
+  int src=conjugate?tr_source():((B.d3&&k==1)?0:k);
   int slot=compact_slot(k,C.logical_band[at]);if(slot<0)return -1;
   const dcomplex*q=C.q[src]?C.q[src]+(size_t)slot*B.sec[src].n:NULL;
   const double*qr=C.qr[src]?C.qr[src]+(size_t)slot*B.sec[src].n:NULL;
   if(!q&&!qr)return -1;
   for(int i=0;i<rows;i++){
    int row=row0+i;dcomplex z=zz(0,0);
-   for(int j=C.rowptr[k][row];j<C.rowptr[k][row+1];j++){int col=C.column[k][j];dcomplex v=qr?zz(qr[col],0):q[col];if(AU.tr&&k==3)v=cj(v);z=add(z,mul(C.value[k][j],v));}
+   for(int j=C.rowptr[k][row];j<C.rowptr[k][row+1];j++){int col=C.column[k][j];dcomplex v=qr?zz(qr[col],0):q[col];if(conjugate)v=cj(v);z=add(z,mul(C.value[k][j],v));}
    dest[(size_t)b*ld+i]=z;
   }
  }
@@ -419,7 +439,10 @@ static void compact_begin(void){
   for(int i=0;i<B.ns;i++)for(int a=B.rp[i];a<B.rp[i+1];a++)if(B.ci[a]>=t->ofs&&B.ci[a]<t->ofs+t->n){C.column[k][at]=B.ci[a]-t->ofs;C.value[k][at++]=B.rv[a];}
  }
  if(B.d3&&(C.first[0]!=C.first[1]||C.stride[0]!=C.stride[1]||C.count[0]!=C.count[1]))die("D3 partner layout differs");
- if(AU.tr&&(C.first[2]!=C.first[3]||C.stride[2]!=C.stride[3]||C.count[2]!=C.count[3]))die("TR partner layout differs");
+ if(AU.tr){
+  int from=tr_source(),to=tr_target();
+  if(C.first[from]!=C.first[to]||C.stride[from]!=C.stride[to]||C.count[from]!=C.count[to])die("TR partner layout differs");
+ }
  C.logical_sector=mem(C.local_bands,sizeof(int));C.logical_band=mem(C.local_bands,sizeof(int));C.sorted=mem(C.local_bands,sizeof(int));
  int at=0;for(int k=0;k<B.nsec;k++)for(int slot=0;slot<C.count[k];slot++){C.logical_sector[at]=k;C.logical_band[at++]=C.first[k]+slot*C.stride[k];}
 }
@@ -429,7 +452,7 @@ static void compact_store_typed(int sector,void*Q,int nev,int isreal){
  if(profile_env&&strcmp(profile_env,"0")){if(strcmp(profile_env,"1"))die("balance profile requires0/1");profile=1;}
  double store_start=profile?MPI_Wtime():0.;
  int r,p;MPI_Comm_rank(mpi_comm_level1,&r);MPI_Comm_size(mpi_comm_level1,&p);Sector*t=B.sec+sector;
- if(nev!=t->n||(B.d3&&sector==1)||(AU.tr&&sector==3)||isreal!=(AU.real&&sector==0))die("compact store requires one complete independent typed sector");
+ if(nev!=t->n||aliased_sector(sector)||isreal!=(AU.real&&sector==0))die("compact store requires one complete independent typed sector");
  if(isreal)C.qr[sector]=mem((size_t)C.count[sector]*t->n,sizeof(double));else C.q[sector]=mem((size_t)C.count[sector]*t->n,sizeof(dcomplex));
  size_t recsize=isreal?sizeof(RealCoeff):sizeof(Coeff);
  int*ct=mem(p,4),*rc=mem(p,4),*dp=mem(p,4),*rp=mem(p,4),*pos=mem(p,4);
@@ -455,7 +478,8 @@ static void compact_store_typed(int sector,void*Q,int nev,int isreal){
   for(size_t i=0;i<need;i++)if(!seen[i])die("missing compact coefficient");
   free(seen);free(send);free(recv);b0=b1;
  }
- free(ct);free(rc);free(dp);free(rp);free(pos);if(B.d3&&sector==0){C.q[1]=C.q[0];C.qr[1]=C.qr[0];}if(AU.tr&&sector==2)C.q[3]=C.q[2];
+ free(ct);free(rc);free(dp);free(rp);free(pos);if(B.d3&&sector==0){C.q[1]=C.q[0];C.qr[1]=C.qr[0];}
+ if(AU.tr&&sector==tr_source())C.q[tr_target()]=C.q[sector];
  if(profile){printf("COMPACT_STORE_PROFILE rank=%d sector=%d seconds=%.9f\n",r,sector,MPI_Wtime()-store_start);fflush(stdout);}
 }
 static void compact_store_sector(int sector,dcomplex*Q,int nev){compact_store_typed(sector,Q,nev,0);}
@@ -672,7 +696,7 @@ void CpuC3_Solve(int step,int maxn,double*ko,double*****nh,double*****im,double*
  MPI_Comm rowcomm,colcomm;
  MPI_Comm_split(mpi_comm_level1,my_pcol2,my_prow2,&rowcomm);MPI_Comm_split(mpi_comm_level1,my_prow2,my_pcol2,&colcomm);rows=MPI_Comm_c2f(rowcomm);cols=MPI_Comm_c2f(colcomm);world=MPI_Comm_c2f(mpi_comm_level1);
  for(int k=0;k<B.nsec;k++){
-  if(B.d3&&mode==3&&(k==1||(AU.tr&&k==3)))continue; /* Logical partners retain distinct states. */
+  if(mode==3&&aliased_sector(k))continue; /* Logical partners retain distinct states. */
   if(AU.real&&k==0){antiunitary_solve_real(B.sec,step,eval,nh,im,overlap,rows,cols,world);memcpy(eval+B.sec[1].ofs,eval,(size_t)B.sec[0].n*sizeof(double));CpuSOCMemoryReclaim("after_real_sector");continue;}
   Sector*t=B.sec+k;dcomplex*savedH=H,*savedQ=Q;
   if(AU.real){if(t->nr<1||t->nc<1)die("typed SOC requires nonempty local ELPA layout");H=mem((size_t)t->nr*t->nc,sizeof(dcomplex));Q=mem((size_t)t->nr*t->nc,sizeof(dcomplex));}
@@ -690,7 +714,11 @@ void CpuC3_Solve(int step,int maxn,double*ko,double*****nh,double*****im,double*
    Sector*partner=B.sec+1;memcpy(eval+partner->ofs,eval+t->ofs,(size_t)t->n*sizeof(double));if(!compact)expand_vectors(partner,Q,wanted,ev);
    if(!r){printf("CPU_D3_REUSE step=%d sector=1 source=0 states=%d distinct_eigenstates_retained=1\n",step,t->n);fflush(stdout);}
   }
-  if(AU.tr&&k==2){memcpy(eval+B.sec[3].ofs,eval+t->ofs,(size_t)t->n*sizeof(double));C.q[3]=C.q[2];if(!r){printf("CPU_TR_REUSE step=%d sector=3 source=2 distinct_eigenstates_retained=1 coefficients=conjugate_alias\n",step);fflush(stdout);}}
+  if(AU.tr&&k==tr_source()){
+   int partner=tr_target();
+   memcpy(eval+B.sec[partner].ofs,eval+t->ofs,(size_t)t->n*sizeof(double));
+   if(!r){printf("CPU_TR_REUSE step=%d sector=%d source=%d distinct_eigenstates_retained=1 coefficients=conjugate_alias\n",step,partner,k);fflush(stdout);}
+  }
   if(AU.real){free(S);free(H);free(Q);H=savedH;Q=savedQ;}
   CpuSOCMemoryReclaim("after_complex_sector");
   char memory_stage[80];snprintf(memory_stage,sizeof(memory_stage),"after_sector_%d",k);CpuMemoryPhase(memory_stage);

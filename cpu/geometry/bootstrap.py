@@ -331,6 +331,14 @@ def profiles(prepared, q, api, *, threads=1, values=None, ranks_single_cpu_pinne
     if stream_request is not None and stream_request not in ('0','1','2'):
         raise ValueError('OPENMX_CPU_VNA_FORCE_STREAM must be 0, 1 or 2')
     eligible, reason = soc_memory_eligibility(senv, values, threads)
+    c3_tr = os.environ.get('OPENMX_CPU_C3_SOC_TR', '0')
+    if c3_tr not in ('0', '1'):
+        raise ValueError('OPENMX_CPU_C3_SOC_TR must be 0 or 1')
+    if c3_tr == '1':
+        if (group != 'C3' or prepared['SOC_route'] != 'legacy' or
+                q['export_policy'] != 'symmetrize' or not eligible):
+            raise ValueError('C3 SOC time reversal requires the projected compact one-step C3 path')
+        senv['OPENMX_CPU_SOC_TR'] = '1'
     enabled = memory_request == '1' or (memory_request is None and eligible)
     stream = (stream_request if stream_request is not None else ('2' if eligible else '0')) if enabled else '0'
     senv.update(OPENMX_CPU_SOC_MEMORY='1' if enabled else '0',

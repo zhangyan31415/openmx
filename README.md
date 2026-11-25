@@ -14,23 +14,25 @@ On the **3,786-atom twisted MoTe₂** supercell with D₃ symmetry, the optimize
 build reduced total wall time from **17.81 h to 1.24 h** (14.32× speedup) and
 peak memory from **2,206 GiB to 218 GiB** (90.1% reduction).
 
-![OpenMX benchmark: wall time in hours and peak memory in GiB versus atom count for seven material and symmetry series](cpu/docs/benchmarks/bigmem_20261119/scaling.svg)
+![OpenMX benchmark: wall time in hours and peak memory in GiB versus atom count for seven material and symmetry series](cpu/docs/benchmarks/bigmem_20261125/scaling.svg)
 
-The figure contains **50 matched comparisons** across five materials and seven
-material, stacking, and symmetry combinations. Each pair used the same
-structure, basis, and node with **128 MPI ranks × 1 thread, 150 Ry, and a
-10⁻⁶ Ha SCF threshold**. Total wall time covers converged nonmagnetic NSOC
-at Γ and one SOC step from each run’s own NSOC checkpoint. Peak memory is the
-larger of the two stage peaks. Total-energy differences from original OpenMX
-stay within **0.068 meV/atom** across all 50 pairs (median **0.8 µeV/atom**).
+The figure shows **61 same-node comparisons** across five materials and seven
+material, stacking and symmetry series. Lines connect measured sizes. Diamonds
+mark two BiTeI structures whose coordinates were averaged over C₃. The full
+dataset also includes three repeated-cell measurements.
 
-[Measurements by size and stage (CSV)](cpu/docs/benchmarks/bigmem_20261119/paired.csv) ·
-[Benchmark setup and measurement definitions](cpu/docs/benchmarks/bigmem_20261119/README.md) ·
+Each pair uses the same geometry and PAO basis with **128 MPI ranks × 1 thread**,
+**150 Ry** and an SCF threshold of **10⁻⁶ Ha**. Total time includes converged
+nonmagnetic NSOC at Γ and one SOC step. Peak memory is the larger of the two
+stage peaks. The CSV records the tested revisions and both stage measurements.
+
+[Measurements by size and stage (CSV)](cpu/docs/benchmarks/bigmem_20261125/paired.csv) ·
+[Full dataset and measurement definitions](cpu/docs/benchmarks/bigmem_20261125/README.md) ·
 [Earlier 64-rank measurements](cpu/docs/benchmarks/regular256_20261110/README.md)
 
 ## Historical scaling across 25 materials
 
-The earlier bigmem campaign covered **25 materials / 127 structures**, down to **3.89°**. The figure below shows the 122 structures passing its energy threshold (24 materials); five WTe₂ cases failed and remain in the data. It measures an **earlier specialized build**, with 128 MPI × 1 and an original-code reference on the same node per pair, separate from the 50-pair measurements above.
+The earlier bigmem campaign covered **25 materials / 127 structures**, down to **3.89°**. The figure below shows the 122 structures passing its energy threshold (24 materials); five WTe₂ cases failed and remain in the data. It measures an **earlier specialized build**, with 128 MPI × 1 and an original-code reference on the same node per pair, measured before the campaign above.
 
 ![Historical speedup versus atom count](cpu/docs/benchmarks/bigmem_historical_20261022/historical_speedup_scaling.svg)
 
@@ -187,10 +189,10 @@ count-dependent behavior; see the band guide for exact selection and limits.
 
 - Supported groups include `C2/C3/C4/C6`, `D2/D3/D4/D6`, inversion `Ci`, mirror `Cs`, and joint rotation–mirror groups `C2h/C3h/D2h/D3h`. Horizontal mirrors are used in the symmetry basis and H/S projection, not only detected. See [symmetry inputs (zh-CN)](cpu/docs/INPUT_SYMMETRY.zh-CN.md).
 - Symmetry projection symmetrizes the discretized operator and can change the SCF trajectory; check energy and force tolerances for new material families or force-sensitive workflows.
-- The 50-pair performance dataset above records five materials and 150–3,786 atoms at its linked source snapshot. Native correctness checks use matching H/S, density and force comparisons separately from timing measurements.
+- The 61 direct-angle performance pairs cover five materials and 150–3,786 atoms. The benchmark page gives source revisions and measurement definitions.
 - The shared SOC memory and mirror-group update passed 308 unit tests (one external H/S fixture skipped) and 11 SOC plus two fresh NSOC comparison pairs. Native cases cover HgI₂ D2/C2, a nine-atom MoTe₂ C3h motif and the legacy C3 path; [results and measured memory](cpu/docs/benchmarks/gsoc_mirror_20261120/README.md).
 
-[Shared SOC memory and mirror groups](cpu/docs/GSOC_MIRROR_MEMORY.md) · [128-rank speed and memory benchmarks](cpu/docs/benchmarks/bigmem_20261119/README.md) · [Native switch validation (zh-CN)](cpu/docs/NATIVE_SYMMETRY_VALIDATION_20261106.md) · [Acceptance criteria (zh-CN)](cpu/docs/ACCEPTANCE.zh-CN.md)
+[Shared SOC memory and mirror groups](cpu/docs/GSOC_MIRROR_MEMORY.md) · [128-rank speed and memory benchmarks](cpu/docs/benchmarks/bigmem_20261125/README.md) · [Native switch validation (zh-CN)](cpu/docs/NATIVE_SYMMETRY_VALIDATION_20261106.md) · [Acceptance criteria (zh-CN)](cpu/docs/ACCEPTANCE.zh-CN.md)
 
 ## Source layout and credits
 

@@ -252,8 +252,10 @@ def validate_profile(stage, profile, symmetry):
             if env.get('OPENMX_CPU_C3')!='3' or not env.get('OPENMX_CPU_SOC_NATIVE_MAP'):
                 raise ValueError('legacy native export requires C3 mode3 and explicit native map')
         if any(enabled(env,k) for k in ('OPENMX_CPU_SOC_TR','OPENMX_CPU_SOC_REAL')):
-            if not native_active or (native_group or 'D3')!='D3' or not enabled(env,'OPENMX_CPU_D3') or not env.get('OPENMX_CPU_SOC_NATIVE_MAP'):
-                raise ValueError('legacy SOC TR/REAL requires D3 with activated native map; C3 must keep TR/REAL off')
+            if not native_active or not env.get('OPENMX_CPU_SOC_NATIVE_MAP'):
+                raise ValueError('legacy SOC TR/REAL requires an active native map')
+            if enabled(env,'OPENMX_CPU_SOC_REAL') and (native_group or 'D3')!='D3':
+                raise ValueError('legacy SOC REAL requires D3')
     if stage=='nsoc' and enabled(env,'OPENMX_CPU_NSOC_SYM') and not env.get('OPENMX_CPU_NSOC_BASIS'):
         raise ValueError('NSOC symmetry requires explicit OPENMX_CPU_NSOC_BASIS')
     if stage=='soc' and enabled(env,'OPENMX_CPU_GSOC') and not env.get('OPENMX_CPU_GSOC_BASIS'):

@@ -103,8 +103,7 @@ def validate_runtime_request(q, env, stage):
                 env.get('OPENMX_CPU_SOC_NATIVE_GROUP') != group or
                 env.get('OPENMX_CPU_D3') != ('1' if group == 'D3' else '0') or
                 not Path(env.get('OPENMX_CPU_SOC_NATIVE_MAP', '')).is_file() or
-                (group == 'C3' and any(env.get(k) == '1' for k in
-                    ('OPENMX_CPU_SOC_TR','OPENMX_CPU_SOC_REAL')))):
+                (group == 'C3' and env.get('OPENMX_CPU_SOC_REAL') == '1')):
             raise ValueError('prepared legacy SOC subgroup/export contract disagrees with input')
     covkey = ('OPENMX_CPU_INPUT_SYMMETRY_COV_TOL' if legacy else
               'OPENMX_CPU_NSOC_GENERIC_COV_TOL' if stage == 'nsoc' else 'OPENMX_CPU_GSOC_COV_TOL')
