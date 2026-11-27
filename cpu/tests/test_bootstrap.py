@@ -69,6 +69,41 @@ class Bootstrap(unittest.TestCase):
                 env=m.profiles(prepared,q,api,threads=1,values=values,
                                ranks_single_cpu_pinned=True)['nsoc']
             self.assertEqual(env['OPENMX_CPU_GRID_NUMA'],expected)
+    def test_scalar_native_restart_checks_grid_before_preparing_symmetry(self):
+        m = helper()
+        text = INPUT + '\nscf.restart on\nscf.restart.filename seed\nscf.Ngrid 2 3 4\n'
+        for header, size, error in [('1 2 3 4 0', 192, None),
+                                    ('1 2 3 4 3', 192, 'scalar checkpoint'),
+                                    ('1 2 4 3 0', 192, 'FFT grid mismatch'),
+                                    ('1 2 3 4 0', 184, 'density shard')]:
+            with self.subTest(header=header, size=size), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                path, out = self.fixture(root, text)
+                seed = root/'seed_rst'
+                seed.mkdir()
+                (seed/'seed.crst_check').write_text(header)
+                (seed/'seed.crst0_0_0').write_bytes(bytes(size))
+                if error:
+                    with self.assertRaisesRegex(ValueError, error):
+                        m.bootstrap(path, out, 'nsoc', out/'env', runtime_cwd=root)
+                else:
+                    result = m.bootstrap(path, out, 'nsoc', out/'env', runtime_cwd=root)
+                    self.assertEqual(result['selected_group'], 'D2')
+                    self.assertNotEqual(result['environment'].get('OPENMX_CPU_NSOC_SYM_HISTORY'), '1')
+
+    def test_d3_native_restart_keeps_fast_nsoc_profile(self):
+        m = helper()
+        api = m.module('restart_api', CPU/'tools/input_symmetry.py')
+        q = api.request({'scf.symmetry': 'on'})
+        prepared = {'selected_group': 'D3', 'SOC_route': 'legacy',
+                    'NSOC_environment_additions': {}, 'SOC_environment_additions': {}}
+        values = {'scf.eigenvaluesolver': 'Cluster', 'scf.mixing.type': 'rmm-diis',
+                  'scf.mixing.history': '30'}
+        def profile(restart):
+            return m.profiles(prepared, q, api, values={**values, 'scf.restart': restart},
+                              threads=1, ranks_single_cpu_pinned=True)['nsoc']
+        self.assertEqual(profile('off'), profile('on'))
+
     def test_simple_mixing_does_not_activate_incompatible_memory_paths(self):
         m=helper()
         for text in (INPUT.replace('RMM-DIIS','Simple'), INPUT.replace('scf.Mixing.Type RMM-DIIS\n','')):

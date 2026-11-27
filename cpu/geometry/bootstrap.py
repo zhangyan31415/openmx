@@ -104,8 +104,8 @@ def check_scope(values, blocks, stage):
     spinorbit = native_logical(values.get('scf.spinorbit.coupling', 'off'))
     if stage == 'nsoc' and (spin != 'off' or spinorbit):
         raise ValueError('NSOC preparation requires nonmagnetic scalar input')
-    if stage == 'nsoc' and values.get('scf.restart','off').lower() not in ('off','no','false','.false.','ng'):
-        raise ValueError('native symmetry NSOC requires a fresh calculation with restart off')
+    if stage == 'nsoc' and values.get('scf.restart','off').lower() not in ('on','off','no','false','.false.','ng'):
+        raise ValueError('native symmetry NSOC supports scf.restart off or on')
     if stage == 'soc' and (spin != 'nc' or not spinorbit or
             values.get('scf.restart', 'off').lower() != 'c2n' or
             int(values.get('scf.maxiter', '40')) != 1):
@@ -255,7 +255,12 @@ def profiles(prepared, q, api, *, threads=1, values=None, ranks_single_cpu_pinne
     if threads > 1:
         nenv['OPENMX_CPU_VNA_SHARED'] = '0'
     values = values or {}
+    warm_nsoc = values.get('scf.restart', 'off').lower() == 'on'
     fast_memory = fast_memory_scope(values)
+    if warm_nsoc and any(os.environ.get(k, '0') != '0' for k in
+                         ('OPENMX_CPU_NSOC_INITIAL_GRID', 'OPENMX_CPU_NSOC_STARTUP',
+                          'OPENMX_CPU_NSOC_RHOK_MODE')):
+        raise ValueError('scalar checkpoint restart requires native density startup and mixing')
     rhok_mode = os.environ.get('OPENMX_CPU_NSOC_RHOK_MODE','0')
     if rhok_mode not in ('0','1'):
         raise ValueError('OPENMX_CPU_NSOC_RHOK_MODE requires 0 or 1')
@@ -459,6 +464,23 @@ def bootstrap(input_path, output, stage, environment_file, *, runtime_cwd=None, 
         if q['mode'] == 'off':
             raise ValueError('native preparation requires scf.Symmetry on or explicit Auto/User')
         check_scope(values, blocks, stage)
+        if stage == 'nsoc' and values.get('scf.restart', 'off').lower() == 'on':
+            name = values.get('scf.restart.filename', values.get('system.name', 'default'))
+            rst = cwd / values.get('system.currrentdirectory', './') / (name+'_rst')
+            header = (rst / (name+'.crst_check')).read_text().split()
+            if len(header) != 5:
+                raise ValueError('invalid scalar NSOC restart header')
+            ranks, nx, ny, nz, spin = map(int, header)
+            if spin != 0 or min(ranks, nx, ny, nz) <= 0:
+                raise ValueError('NSOC restart requires a scalar checkpoint')
+            if 'scf.ngrid' in values and list(map(int, values['scf.ngrid'].split())) != [nx, ny, nz]:
+                raise ValueError('NSOC restart FFT grid mismatch')
+            for rank in range(ranks):
+                first = (rank*nx*ny+ranks-1)//ranks
+                last = ((rank+1)*nx*ny+ranks-1)//ranks
+                if (rst / f'{name}.crst0_{rank}_0').stat().st_size != (last-first)*nz*8:
+                    raise ValueError('invalid NSOC restart density shard')
+
         root = Path(values.get('data.path', '../DFT_DATA19'))
         data = root.resolve() if root.is_absolute() else (cwd/root).resolve()
         if not data.is_dir():

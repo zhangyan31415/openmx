@@ -91,7 +91,9 @@ int CpuNSym_Enabled(void){
   if(!q)die("FULL_PROJECT requires OPENMX_CPU_NSOC_SYM=1");
   if(control||cap!=0||reset!=0)die("FULL_PROJECT requires RAW_RESET_AT=0 WARM_STEPS=0 RESET_DIIS=0");
  }
- if((q||control) && (SpinP_switch!=0||SO_switch!=0||Solver!=2||Cnt_switch||MD_switch!=0||SCF_Control_Temp||Scf_RestartFromFile))die("requires nonmagnetic NSOC Gamma Cluster, Nomd, uncontracted basis and restart off");
+ if((q||control) && (SpinP_switch!=0||SO_switch!=0||Solver!=2||Cnt_switch||MD_switch!=0||SCF_Control_Temp||
+    (Scf_RestartFromFile!=0 && !(q && Scf_RestartFromFile==1 && !Use_of_Collinear_Restart))))
+   die("requires fixed nonmagnetic scalar NSOC with a compatible restart mode");
  return q!=0;
 }
 /* Fixed-geometry, fully projected NSOC solves do not read the previous

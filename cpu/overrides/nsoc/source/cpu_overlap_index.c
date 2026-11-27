@@ -22,7 +22,8 @@ int CpuOverlapEligible(void)
     fprintf(stderr,"OPENMX_CPU_SOC_MEMORY requires 0 or 1\n");
     MPI_Abort(mpi_comm_level1,95);abort();
   }
-  int scalar=SpinP_switch==0 && SO_switch==0 && Scf_RestartFromFile==0;
+  int scalar=SpinP_switch==0 && SO_switch==0 && (Scf_RestartFromFile==0 || (Scf_RestartFromFile==1 && !Use_of_Collinear_Restart &&
+       getenv("OPENMX_CPU_NSOC_SYM") && !strcmp(getenv("OPENMX_CPU_NSOC_SYM"),"1")));
   int soc=setting && !strcmp(setting,"1") && SpinP_switch==3 &&
     SO_switch==1 && DFTSCF_loop==1;
   return CpuGridShared_Requested() && MD_switch==0 && Solver==2 &&

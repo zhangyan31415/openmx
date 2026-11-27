@@ -572,6 +572,10 @@ double DFT(int MD_iter, int Cnt_Now)
         MPI_Barrier(mpi_comm_level1);
 	MPI_Allreduce(&My_SucceedReadingDMfile, &SucceedReadingDMfile,
 		      1, MPI_INT, MPI_PROD, mpi_comm_level1);
+        if (CpuNSym_Enabled() && !SucceedReadingDMfile){
+          if (myid0==Host_ID) fprintf(stderr,"CPU_NSOC_RESTART_REJECT: incomplete or incompatible native checkpoint\n");
+          MPI_Abort(mpi_comm_level1,96); exit(96);
+        }
         CpuSOCNative_RestartState(SucceedReadingDMfile);
         CpuGSOC_RestartState(SucceedReadingDMfile);
 
